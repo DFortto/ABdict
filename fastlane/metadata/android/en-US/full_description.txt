@@ -1,0 +1,15 @@
+ABdict is an instant, lightweight, 100% offline, ad-free, and open-source (GNU GPLv3) pop-up dictionary for Android, crafted with Material You Expressive design.
+
+Look up definitions, phonetic transcriptions, examples, synonyms, and etymologies without ever leaving the app you are reading—simply highlight any word in your browser, PDF viewer, e-reader, or chat app and tap "Define in ABdict".
+
+KEY FEATURES
+
+• Instant Floating Pop-up Card: opens directly over your current screen with adjustable card opacity (75%–100%) and real-time background blur on Android 12+.
+• Universal Android Text Selection: integrates natively with Android's ACTION_PROCESS_TEXT menu, including one-tap word replacement inside editable text fields.
+• 100% Offline, Private & Ad-Free: requires zero internet access—no ads, no trackers, and no telemetry.
+• Material You Expressive Design: adapts dynamically to your wallpaper color palette with responsive spring-physics motion and Android 13+ themed icon support.
+• Ultra-Fast SQLite FTS5 Search: diacritic-insensitive prefix and full-text search ranked by BM25 relevance with highlighted text snippets.
+• Multi-Format Dictionary Import: import your own offline dictionaries in Babylon (.bgl), Lingoes (.ld2), StarDict (.ifo, .dict.dz, .tar.bz2, .tbz2), and TSV (.tsv) formats. Ships ready to use with a free public-domain "English Basic Dictionary".
+• Interactive Cross-References: follow internal dictionary links (bword://) and synonym chips right inside the floating card.
+• Saved Words (Favorites): bookmark words with a single tap, filter your personal word list instantly, and reopen definitions anytime.
+• Open Source (GPLv3): built by DFortto with full transparency and native Android 13+ per-app language support (English and Portuguese).

@@ -1,0 +1,15 @@
+O ABdict é um dicionário pop-up instantâneo, 100% offline, leve, gratuito, sem anúncios e de código aberto (GNU GPLv3) para Android, projetado com o design dinâmico Material You Expressive.
+
+Consulte significados, transcrições fonéticas, exemplos e etimologias sem sair do aplicativo que você está lendo — basta selecionar qualquer palavra no navegador, leitor de PDF, e-book ou mensageiro e tocar em "Definir no ABdict".
+
+PRINCIPAIS RECURSOS
+
+• Pop-up Flutuante Instantâneo: abre diretamente como um card elegante sobre a tela atual, com controle de opacidade (75% a 100%) e efeito de desfoque de fundo (blur) no Android 12+.
+• Menu Universal de Seleção de Texto: integrado nativamente ao ACTION_PROCESS_TEXT do Android, incluindo substituição rápida da palavra em campos de texto editáveis.
+• 100% Offline, Privado e Sem Anúncios: nenhuma conexão de rede necessária, sem rastreadores, sem telemetria oculta e sem propagandas.
+• Material You Expressive: cores dinâmicas adaptadas ao papel de parede do sistema, animações fluidas baseadas em física de mola e ícone adaptativo temático.
+• Busca Ultrarrápida com SQLite FTS5: pesquisa instantânea insensível a acentos, ordenada por relevância (BM25) com destaque dos termos encontrados.
+• Suporte a Múltiplos Formatos de Dicionário: importe facilmente seus próprios dicionários nos formatos Babylon (.bgl), Lingoes (.ld2), StarDict (.ifo, .dict.dz, .tar.bz2, .tbz2) e TSV (.tsv), já acompanhado do dicionário inicial "English Basic Dictionary" em domínio público.
+• Navegação Cruzada Inteligente: clique em referências internas (bword://) e sinônimos para navegar entre verbetes sem fechar o pop-up.
+• Palavras Salvas (Favoritos): marque vocábulos importantes com um toque na estrela, filtre sua coleção em tempo real e reabra qualquer definição instantaneamente.
+• Código Aberto (GPLv3): desenvolvido por DFortto com transparência total e suporte nativo a múltiplos idiomas (Português e Inglês).
