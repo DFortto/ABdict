@@ -98,7 +98,7 @@ app/src/main/java/com/example/dictapp/
 ### Clone & Build
 
 ```bash
-git clone https://github.com/<your-username>/ABdict.git
+git clone https://github.com/DFortto/ABdict.git
 cd ABdict
 ./gradlew assembleDebug
 ```
