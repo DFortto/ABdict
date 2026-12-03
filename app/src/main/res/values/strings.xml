@@ -1,0 +1,71 @@
+<resources>
+    <!-- App & System Integration -->
+    <string name="app_name">ABdict</string>
+    <string name="process_text_label">Define in ABdict</string>
+
+    <!-- Navigation & Menu -->
+    <string name="nav_search">Search</string>
+    <string name="nav_saved_words">Saved Words</string>
+    <string name="nav_saved_words_with_count">Saved Words (%1$d)</string>
+    <string name="nav_dictionaries">Dictionaries</string>
+    <string name="menu_more_options">More options</string>
+    <string name="menu_import_dictionary">Import dictionary (.bgl, .ld2, .tar.bz2)</string>
+    <string name="menu_toggle_dynamic_color">Dynamic Color</string>
+    <string name="menu_card_opacity_label">Card opacity: %1$d%%</string>
+    <string name="menu_blur_fallback_hint">Blur unavailable — using 100%% opaque</string>
+    <string name="menu_about">About</string>
+    <string name="about_version_format">Version %1$s</string>
+    <string name="about_developer_label">Developer</string>
+    <string name="about_developer_name">DFortto</string>
+    <string name="about_origin_google_play">Official distribution • Google Play</string>
+    <string name="about_origin_fdroid">Official distribution • F-Droid</string>
+    <string name="about_origin_sideload">Local / Sideload installation</string>
+    <string name="about_signature_mismatch">Unofficial or modified package signature</string>
+    <string name="about_close_button">Close</string>
+    <string name="cd_close_popup">Close pop-up</string>
+
+    <!-- Search & Dictionary Filters -->
+    <string name="search_placeholder">Search words or definitions (FTS5)…</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="filter_all_dictionaries">All</string>
+    <string name="quick_suggestions_title">Available entries</string>
+
+    <!-- Entry Details & Actions -->
+    <string name="cd_save_word">Save word to favorites</string>
+    <string name="cd_remove_saved_word">Remove word from favorites</string>
+    <string name="etymology_prefix">Etymology: %1$s</string>
+    <string name="popup_copy_definition">Copy</string>
+    <string name="popup_copied_feedback">Copied</string>
+    <string name="popup_replace_text">Replace with “%1$s”</string>
+
+    <!-- Search Empty States -->
+    <string name="popup_no_results_title">No entries found</string>
+    <string name="popup_no_results_subtitle">No matches found in the FTS5 index for “%1$s”.</string>
+
+    <!-- Saved Words Screen -->
+    <string name="saved_words_search_placeholder">Filter saved words…</string>
+    <string name="saved_words_empty_title">No saved words yet</string>
+    <string name="saved_words_empty_subtitle">Tap the star icon next to any word to save it here for quick review.</string>
+    <string name="saved_words_no_filter_matches">No saved words match “%1$s”.</string>
+    <string name="saved_word_date_label">Saved on %1$s</string>
+    <string name="cd_delete_saved_word">Remove saved word</string>
+
+    <!-- Dictionaries Management Screen -->
+    <string name="dictionaries_import_button">Import .bgl, .ld2, .tar.bz2 or TSV</string>
+    <string name="dictionaries_empty_title">No dictionaries installed</string>
+    <string name="dictionaries_empty_subtitle">Import a Babylon (.bgl), Lingoes (.ld2), StarDict (.tar.bz2 / .ifo) or TSV dictionary file.</string>
+    <string name="dictionary_entry_count_format">%1$d entries • %2$s → %3$s</string>
+    <string name="cd_delete_dictionary">Remove dictionary</string>
+
+    <!-- WorkManager & Dictionary Import Messages -->
+    <string name="work_import_enqueued">Preparing dictionary import…</string>
+    <string name="work_import_reading_metadata">Reading dictionary header…</string>
+    <string name="work_import_progress_batch">Importing “%1$s”: %2$d entries…</string>
+    <string name="work_import_optimizing_fts">Optimizing FTS5 search index…</string>
+    <string name="work_import_completed">Import completed (%1$d entries indexed in FTS5).</string>
+    <string name="work_import_error_open_uri">Unable to open the selected dictionary file.</string>
+    <string name="work_import_error_generic">Failed to import dictionary: %1$s</string>
+    <string name="work_import_error_unknown">An unexpected error occurred during dictionary import.</string>
+    <string name="work_notification_channel_name">Dictionary Imports</string>
+    <string name="work_notification_title">Importing dictionary</string>
+</resources>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Frontão (telhado triangular suave) -->
+    <path
+        android:fillColor="#8F3D24"
+        android:pathData="M54,25 L80,38 L28,38 Z"
+        android:strokeWidth="3"
+        android:strokeColor="#8F3D24"
+        android:strokeLineJoin="round" />
+
+    <!-- Arquitrave (barra horizontal arredondada de 30,40.5 até 78,43.5 com rx=1.5) -->
+    <path
+        android:fillColor="#D98A2B"
+        android:pathData="M31.5,40.5 L76.5,40.5 A1.5,1.5 0 0,1 78,42 A1.5,1.5 0 0,1 76.5,43.5 L31.5,43.5 A1.5,1.5 0 0,1 30,42 A1.5,1.5 0 0,1 31.5,40.5 Z" />
+
+    <!-- Coluna externa esquerda em formato pill (31,46 até 36.5,66) -->
+    <path
+        android:fillColor="#8F3D24"
+        android:pathData="M33.75,46 A2.75,2.75 0 0,1 36.5,48.75 L36.5,63.25 A2.75,2.75 0 0,1 33.75,66 A2.75,2.75 0 0,1 31,63.25 L31,48.75 A2.75,2.75 0 0,1 33.75,46 Z" />
+
+    <!-- Coluna externa direita em formato pill (71.5,46 até 77,66) -->
+    <path
+        android:fillColor="#8F3D24"
+        android:pathData="M74.25,46 A2.75,2.75 0 0,1 77,48.75 L77,63.25 A2.75,2.75 0 0,1 74.25,66 A2.75,2.75 0 0,1 71.5,63.25 L71.5,48.75 A2.75,2.75 0 0,1 74.25,46 Z" />
+
+    <!-- Letra 'A' geométrica integrada entre as colunas: traço principal -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M43,66 L54,46 L65,66"
+        android:strokeWidth="5.2"
+        android:strokeColor="#8F3D24"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Letra 'A' geométrica integrada: barra transversal em destaque -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M46.6,59.5 L61.4,59.5"
+        android:strokeWidth="4.4"
+        android:strokeColor="#D98A2B"
+        android:strokeLineCap="round" />
+
+    <!-- Base em formato de livro deitado: capa rígida envolvente com lombada curva à esquerda -->
+    <path
+        android:fillColor="#8F3D24"
+        android:pathData="M80,69 L34,69 C29,69 27,71.5 27,74.5 C27,77.5 29,80 34,80 L80,80 Z"
+        android:strokeWidth="2.2"
+        android:strokeColor="#8F3D24"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Miolo das folhas internas (x=33..79, y=71..78) -->
+    <path
+        android:fillColor="#F7EAD9"
+        android:pathData="M34.5,71 L79,71 L79,78 L34.5,78 C33.4,78 33,76.8 33,74.5 C33,72.2 33.4,71 34.5,71 Z" />
+
+    <!-- 3 linhas horizontais finas de relevo das páginas -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M35,72.75 L77.5,72.75 M35,74.5 L77.5,74.5 M35,76.25 L77.5,76.25"
+        android:strokeAlpha="0.65"
+        android:strokeWidth="0.9"
+        android:strokeColor="#D98A2B"
+        android:strokeLineCap="round" />
+
+    <!-- Marcador de fita (ribbon bookmark) saindo das páginas à esquerda -->
+    <path
+        android:fillColor="#D98A2B"
+        android:pathData="M35.5,73.5 L40.5,73.5 L40.5,83.5 L38,81.5 L35.5,83.5 Z"
+        android:strokeWidth="0.5"
+        android:strokeColor="#D98A2B"
+        android:strokeLineJoin="round" />
+</vector>

@@ -1,0 +1,1215 @@
+// Copyright (c) 2026 DFortto. Licensed under GNU GPLv3.
+package com.example.dictapp.ui.popup
+
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.FileOpen
+import androidx.compose.material.icons.filled.FindReplace
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Opacity
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.example.dictapp.R
+import com.example.dictapp.data.local.entity.DictionaryEntity
+import com.example.dictapp.data.local.entity.SavedWordEntity
+import com.example.dictapp.data.local.model.DictionarySearchResult
+import com.example.dictapp.ui.DictionaryViewModel
+import com.example.dictapp.ui.ImportUiStatus
+import com.example.dictapp.ui.PopupSection
+import com.example.dictapp.ui.components.ABdictLogoIcon
+import com.example.dictapp.ui.components.BabylonHtmlText
+import com.example.dictapp.ui.components.rememberHighlightedFtsSnippet
+import com.example.dictapp.ui.theme.DictExpressiveTheme
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * MIME types aceitos no seletor `OpenDocument` para suportar arquivos binários `.bgl` (Babylon),
+ * `.ld2` (Lingoes), pacotes StarDict compactados (`.tar.bz2` / `.tbz2` / `.ifo`) e `.tsv`.
+ */
+private val SUPPORTED_DICTIONARY_MIME_TYPES = arrayOf(
+    "*/*",
+    "application/octet-stream",
+    "application/x-bzip2",
+    "application/x-bzip",
+    "application/x-tar"
+)
+
+private const val DEFAULT_IMPORT_FILENAME = "dictionary.bgl"
+
+private val COMPACT_SEGMENT_PADDING = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PopupTranslateOverlay(
+    activeSection: PopupSection,
+    query: String,
+    savedWordsFilter: String,
+    dictionaries: List<DictionaryEntity>,
+    selectedDictionaryId: Long?,
+    results: List<DictionarySearchResult>,
+    savedWords: List<SavedWordEntity>,
+    totalSavedCount: Int,
+    savedWordKeys: Set<String>,
+    isSearching: Boolean,
+    isReadOnlySelection: Boolean,
+    dynamicColorEnabled: Boolean,
+    cardOpacity: Float,
+    isWindowBlurSupported: Boolean,
+    autoFocusSearchToken: Long,
+    importStatus: ImportUiStatus,
+    onSelectSection: (PopupSection) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onSavedWordsFilterChange: (String) -> Unit,
+    onSelectTermImmediate: (String) -> Unit,
+    onToggleSaveWord: (DictionarySearchResult) -> Unit,
+    onRemoveSavedWord: (Long) -> Unit,
+    onReopenSavedWord: (SavedWordEntity) -> Unit,
+    onSelectDictionary: (Long?) -> Unit,
+    onDeleteDictionary: (Long) -> Unit,
+    onToggleDynamicColor: () -> Unit,
+    onCardOpacityChange: (Float) -> Unit,
+    onImportUri: (Uri, String) -> Unit,
+    onDismissImportMessage: () -> Unit,
+    onCopyEntry: (DictionarySearchResult) -> Unit,
+    onReplaceSelectedText: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val coroutineScope = rememberCoroutineScope()
+
+    var visible by remember { mutableStateOf(false) }
+    var showAboutDialog by remember { mutableStateOf(false) }
+    var copiedFeedback by remember { mutableStateOf(false) }
+    var selectedResultIndex by remember(results, query) { mutableIntStateOf(0) }
+
+    // Caso o dispositivo não suporte desfoque de janela (API < 31 ou economia de bateria),
+    // faz fallback automático para 100% opaco garantindo legibilidade total.
+    val effectiveCardOpacity = if (isWindowBlurSupported) {
+        cardOpacity.coerceIn(
+            DictionaryViewModel.MIN_CARD_OPACITY,
+            DictionaryViewModel.MAX_CARD_OPACITY
+        )
+    } else {
+        1.0f
+    }
+
+    val filePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val fileName = context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (nameIndex >= 0 && cursor.moveToFirst()) cursor.getString(nameIndex) else null
+            } ?: DEFAULT_IMPORT_FILENAME
+            onImportUri(uri, fileName)
+        }
+    }
+
+    fun launchDictionaryFilePicker() {
+        filePickerLauncher.launch(SUPPORTED_DICTIONARY_MIME_TYPES)
+    }
+
+    LaunchedEffect(Unit) {
+        visible = true
+    }
+
+    LaunchedEffect(autoFocusSearchToken, activeSection) {
+        if (autoFocusSearchToken > 0L && activeSection == PopupSection.SEARCH) {
+            delay(100L)
+            runCatching {
+                focusRequester.requestFocus()
+                keyboardController?.show()
+            }
+        }
+    }
+
+    LaunchedEffect(importStatus.isImporting, importStatus.message) {
+        if (!importStatus.isImporting && importStatus.message != null) {
+            delay(3500L)
+            onDismissImportMessage()
+        }
+    }
+
+    fun requestAnimatedDismiss() {
+        keyboardController?.hide()
+        focusManager.clearFocus()
+        coroutineScope.launch {
+            visible = false
+            delay(160L)
+            onDismiss()
+        }
+    }
+
+    BackHandler {
+        if (activeSection != PopupSection.SEARCH) {
+            onSelectSection(PopupSection.SEARCH)
+        } else {
+            requestAnimatedDismiss()
+        }
+    }
+
+    val scrimAlpha by animateFloatAsState(
+        targetValue = if (visible) 0.30f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "popupScrimAlpha"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = scrimAlpha))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = ::requestAnimatedDismiss
+            )
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(
+                animationSpec = spring(stiffness = Spring.StiffnessMedium)
+            ) + scaleIn(
+                initialScale = 0.88f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ) + slideInVertically(
+                initialOffsetY = { it / 6 },
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ),
+            exit = fadeOut(
+                animationSpec = spring(stiffness = Spring.StiffnessMedium)
+            ) + scaleOut(
+                targetScale = 0.90f,
+                animationSpec = spring(stiffness = Spring.StiffnessMedium)
+            ) + slideOutVertically(
+                targetOffsetY = { it / 8 },
+                animationSpec = spring(stiffness = Spring.StiffnessMedium)
+            )
+        ) {
+            Surface(
+                modifier = Modifier
+                    .widthIn(max = 540.dp)
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    )
+                    .animateContentSize(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = effectiveCardOpacity),
+                tonalElevation = if (effectiveCardOpacity < 0.999f) 2.dp else 8.dp,
+                shadowElevation = if (effectiveCardOpacity < 0.999f) 12.dp else 24.dp,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)
+                ) {
+                    PopupTopBar(
+                        dynamicColorEnabled = dynamicColorEnabled,
+                        cardOpacity = cardOpacity,
+                        isWindowBlurSupported = isWindowBlurSupported,
+                        onOpenSavedWords = { onSelectSection(PopupSection.SAVED_WORDS) },
+                        onOpenDictionaries = { onSelectSection(PopupSection.DICTIONARIES) },
+                        onToggleDynamicColor = onToggleDynamicColor,
+                        onCardOpacityChange = onCardOpacityChange,
+                        onImportDictionary = ::launchDictionaryFilePicker,
+                        onOpenAbout = { showAboutDialog = true },
+                        onClose = ::requestAnimatedDismiss
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        SegmentedButton(
+                            selected = activeSection == PopupSection.SEARCH,
+                            onClick = { onSelectSection(PopupSection.SEARCH) },
+                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3),
+                            contentPadding = COMPACT_SEGMENT_PADDING,
+                            icon = {},
+                            modifier = Modifier.weight(0.82f)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.nav_search),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        SegmentedButton(
+                            selected = activeSection == PopupSection.SAVED_WORDS,
+                            onClick = {
+                                keyboardController?.hide()
+                                focusManager.clearFocus()
+                                onSelectSection(PopupSection.SAVED_WORDS)
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3),
+                            contentPadding = COMPACT_SEGMENT_PADDING,
+                            icon = {},
+                            modifier = Modifier.weight(1.28f)
+                        ) {
+                            val savedLabel = if (totalSavedCount > 0) {
+                                stringResource(R.string.nav_saved_words_with_count, totalSavedCount)
+                            } else {
+                                stringResource(R.string.nav_saved_words)
+                            }
+                            Text(
+                                text = savedLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        SegmentedButton(
+                            selected = activeSection == PopupSection.DICTIONARIES,
+                            onClick = {
+                                keyboardController?.hide()
+                                focusManager.clearFocus()
+                                onSelectSection(PopupSection.DICTIONARIES)
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3),
+                            contentPadding = COMPACT_SEGMENT_PADDING,
+                            icon = {},
+                            modifier = Modifier.weight(0.95f)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.nav_dictionaries),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    if (importStatus.isImporting || importStatus.message != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        if (importStatus.isImporting) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        }
+                        importStatus.message?.let { statusMsg ->
+                            Text(
+                                text = statusMsg,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    when (activeSection) {
+                        PopupSection.SAVED_WORDS -> {
+                            SavedWordsSection(
+                                filterQuery = savedWordsFilter,
+                                savedWords = savedWords,
+                                totalSavedCount = totalSavedCount,
+                                onFilterQueryChange = onSavedWordsFilterChange,
+                                onReopenWord = onReopenSavedWord,
+                                onRemoveWord = onRemoveSavedWord
+                            )
+                        }
+
+                        PopupSection.DICTIONARIES -> {
+                            DictionariesManageSection(
+                                dictionaries = dictionaries,
+                                isImporting = importStatus.isImporting,
+                                onImportDictionaryClick = ::launchDictionaryFilePicker,
+                                onDeleteDictionary = onDeleteDictionary
+                            )
+                        }
+
+                        PopupSection.SEARCH -> {
+                            OutlinedTextField(
+                                value = query,
+                                onValueChange = { newText ->
+                                    copiedFeedback = false
+                                    onQueryChange(newText)
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(focusRequester),
+                                placeholder = {
+                                    Text(
+                                        text = stringResource(R.string.search_placeholder),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(imageVector = Icons.Default.Search, contentDescription = null)
+                                },
+                                trailingIcon = {
+                                    if (query.isNotEmpty()) {
+                                        IconButton(onClick = { onQueryChange("") }) {
+                                            Icon(
+                                                imageVector = Icons.Default.Clear,
+                                                contentDescription = stringResource(R.string.cd_clear_search)
+                                            )
+                                        }
+                                    }
+                                },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(
+                                    onSearch = {
+                                        keyboardController?.hide()
+                                        focusManager.clearFocus()
+                                    }
+                                ),
+                                shape = CircleShape
+                            )
+
+                            if (dictionaries.size > 1) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                LazyRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    item {
+                                        FilterChip(
+                                            selected = selectedDictionaryId == null,
+                                            onClick = { onSelectDictionary(null) },
+                                            shape = CircleShape,
+                                            label = { Text(stringResource(R.string.filter_all_dictionaries)) }
+                                        )
+                                    }
+                                    items(dictionaries, key = { it.id }) { dict ->
+                                        FilterChip(
+                                            selected = selectedDictionaryId == dict.id,
+                                            onClick = { onSelectDictionary(dict.id) },
+                                            shape = CircleShape,
+                                            label = {
+                                                Text(
+                                                    text = dict.title,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            when {
+                                query.isBlank() -> {
+                                    QuickSuggestionsSection(
+                                        suggestions = results,
+                                        savedWordKeys = savedWordKeys,
+                                        onSelectSuggestion = { word ->
+                                            keyboardController?.hide()
+                                            focusManager.clearFocus()
+                                            onSelectTermImmediate(word)
+                                        },
+                                        onToggleSaveSuggestion = onToggleSaveWord
+                                    )
+                                }
+
+                                isSearching && results.isEmpty() -> {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 28.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        CircularProgressIndicator()
+                                    }
+                                }
+
+                                results.isEmpty() -> {
+                                    PopupEmptyState(query = query)
+                                }
+
+                                else -> {
+                                    val safeIndex = selectedResultIndex.coerceIn(0, results.lastIndex)
+                                    val activeEntry = results[safeIndex]
+
+                                    if (results.size > 1) {
+                                        LazyRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            contentPadding = PaddingValues(bottom = 10.dp)
+                                        ) {
+                                            itemsIndexed(
+                                                items = results,
+                                                key = { _, item -> item.id }
+                                            ) { index, item ->
+                                                FilterChip(
+                                                    selected = index == safeIndex,
+                                                    onClick = {
+                                                        selectedResultIndex = index
+                                                        copiedFeedback = false
+                                                    },
+                                                    shape = CircleShape,
+                                                    label = {
+                                                        Text(
+                                                            text = item.headword,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    AnimatedContent(
+                                        targetState = activeEntry,
+                                        transitionSpec = {
+                                            (fadeIn(spring(stiffness = Spring.StiffnessMedium)) +
+                                                scaleIn(
+                                                    initialScale = 0.96f,
+                                                    animationSpec = spring(
+                                                        dampingRatio = Spring.DampingRatioLowBouncy,
+                                                        stiffness = Spring.StiffnessMediumLow
+                                                    )
+                                                )) togetherWith fadeOut(spring(stiffness = Spring.StiffnessMedium))
+                                        },
+                                        label = "popupEntryTransition"
+                                    ) { entry ->
+                                        val isSaved = DictionaryViewModel.savedKey(
+                                            entry.headword,
+                                            entry.dictionaryTitle
+                                        ) in savedWordKeys
+
+                                        PopupEntryDetails(
+                                            entry = entry,
+                                            isSaved = isSaved,
+                                            isReadOnlySelection = isReadOnlySelection,
+                                            copiedFeedback = copiedFeedback,
+                                            onToggleSave = { onToggleSaveWord(entry) },
+                                            onBwordOrSynonymClick = { targetWord ->
+                                                copiedFeedback = false
+                                                keyboardController?.hide()
+                                                focusManager.clearFocus()
+                                                onSelectTermImmediate(targetWord)
+                                            },
+                                            onCopyClick = {
+                                                onCopyEntry(entry)
+                                                copiedFeedback = true
+                                            },
+                                            onReplaceClick = {
+                                                onReplaceSelectedText(entry.headword)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAboutDialog) {
+        AbdictAboutDialog(onDismiss = { showAboutDialog = false })
+    }
+}
+
+@Composable
+private fun PopupTopBar(
+    dynamicColorEnabled: Boolean,
+    cardOpacity: Float,
+    isWindowBlurSupported: Boolean,
+    onOpenSavedWords: () -> Unit,
+    onOpenDictionaries: () -> Unit,
+    onToggleDynamicColor: () -> Unit,
+    onCardOpacityChange: (Float) -> Unit,
+    onImportDictionary: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onClose: () -> Unit
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            ABdictLogoIcon(
+                size = 34.dp,
+                cornerRadius = 11.dp
+            )
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Box {
+                IconButton(
+                    onClick = { menuExpanded = true },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = stringResource(R.string.menu_more_options),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    modifier = Modifier.widthIn(min = 240.dp, max = 280.dp)
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.nav_saved_words)) },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Filled.Star, contentDescription = null)
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onOpenSavedWords()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.nav_dictionaries)) },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Default.AutoStories, contentDescription = null)
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onOpenDictionaries()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_import_dictionary)) },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Default.FileOpen, contentDescription = null)
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onImportDictionary()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_toggle_dynamic_color)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Palette,
+                                contentDescription = null,
+                                tint = if (dynamicColorEnabled) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        },
+                        trailingIcon = if (dynamicColorEnabled) {
+                            { Icon(imageVector = Icons.Default.Check, contentDescription = null) }
+                        } else {
+                            null
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onToggleDynamicColor()
+                        }
+                    )
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                    // Controle rápido de opacidade (75% a 100%, padrão 90%) com fallback quando blur não é suportado
+                    val displayPercent = if (isWindowBlurSupported) {
+                        (cardOpacity * 100f).roundToInt()
+                    } else {
+                        100
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Opacity,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.menu_card_opacity_label, displayPercent),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Slider(
+                            value = if (isWindowBlurSupported) cardOpacity else 1.0f,
+                            onValueChange = onCardOpacityChange,
+                            enabled = isWindowBlurSupported,
+                            valueRange = DictionaryViewModel.MIN_CARD_OPACITY..DictionaryViewModel.MAX_CARD_OPACITY,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (!isWindowBlurSupported) {
+                            Text(
+                                text = stringResource(R.string.menu_blur_fallback_hint),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_about)) },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Outlined.Info, contentDescription = null)
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onOpenAbout()
+                        }
+                    )
+                }
+            }
+
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.cd_close_popup),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QuickSuggestionsSection(
+    suggestions: List<DictionarySearchResult>,
+    savedWordKeys: Set<String>,
+    onSelectSuggestion: (String) -> Unit,
+    onToggleSaveSuggestion: (DictionarySearchResult) -> Unit
+) {
+    if (suggestions.isEmpty()) return
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.quick_suggestions_title),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            suggestions.take(8).forEach { entry ->
+                val isSaved = DictionaryViewModel.savedKey(
+                    entry.headword,
+                    entry.dictionaryTitle
+                ) in savedWordKeys
+
+                AssistChip(
+                    onClick = { onSelectSuggestion(entry.headword) },
+                    shape = CircleShape,
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                        labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    ),
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { onToggleSaveSuggestion(entry) },
+                            modifier = Modifier.size(22.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isSaved) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                                contentDescription = stringResource(
+                                    if (isSaved) R.string.cd_remove_saved_word else R.string.cd_save_word
+                                ),
+                                tint = if (isSaved) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                },
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    },
+                    label = {
+                        Text(
+                            text = entry.headword,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PopupEntryDetails(
+    entry: DictionarySearchResult,
+    isSaved: Boolean,
+    isReadOnlySelection: Boolean,
+    copiedFeedback: Boolean,
+    onToggleSave: () -> Unit,
+    onBwordOrSynonymClick: (String) -> Unit,
+    onCopyClick: () -> Unit,
+    onReplaceClick: () -> Unit
+) {
+    Column {
+        Column(
+            modifier = Modifier
+                .heightIn(max = 330.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = entry.headword,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    entry.phonetic?.takeIf { it.isNotBlank() }?.let { phonetic ->
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        ) {
+                            Text(
+                                text = phonetic,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+
+                IconButton(onClick = onToggleSave) {
+                    Icon(
+                        imageVector = if (isSaved) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                        contentDescription = stringResource(
+                            if (isSaved) R.string.cd_remove_saved_word else R.string.cd_save_word
+                        ),
+                        tint = if (isSaved) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                entry.partOfSpeech?.takeIf { it.isNotBlank() }?.let { pos ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
+                    ) {
+                        Text(
+                            text = pos,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = entry.dictionaryTitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            val htmlBody = entry.definitionHtml?.takeIf { it.isNotBlank() }
+            val highlightBg = MaterialTheme.colorScheme.primaryContainer
+            val highlightFg = MaterialTheme.colorScheme.onPrimaryContainer
+
+            when {
+                htmlBody != null -> {
+                    BabylonHtmlText(
+                        html = htmlBody,
+                        onBwordClick = onBwordOrSynonymClick,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textColor = MaterialTheme.colorScheme.onSurface,
+                        linkColor = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                !entry.matchedSnippet.isNullOrBlank() && entry.matchedSnippet.contains('[') -> {
+                    Text(
+                        text = rememberHighlightedFtsSnippet(
+                            snippet = entry.matchedSnippet,
+                            highlightBackground = highlightBg,
+                            highlightForeground = highlightFg
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                else -> {
+                    Text(
+                        text = entry.definition,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
+            entry.examples?.takeIf { it.isNotBlank() }?.let { examples ->
+                Spacer(modifier = Modifier.height(12.dp))
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "“$examples”",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontStyle = FontStyle.Italic,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+
+            entry.synonyms?.takeIf { it.isNotBlank() }?.let { synonymsRaw ->
+                Spacer(modifier = Modifier.height(12.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    synonymsRaw
+                        .split(',')
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                        .forEach { syn ->
+                            AssistChip(
+                                onClick = { onBwordOrSynonymClick(syn) },
+                                shape = CircleShape,
+                                colors = AssistChipDefaults.assistChipColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                                ),
+                                label = {
+                                    Text(
+                                        text = syn,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            )
+                        }
+                }
+            }
+
+            entry.etymology?.takeIf { it.isNotBlank() }?.let { etym ->
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 10.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
+                Text(
+                    text = stringResource(R.string.etymology_prefix, etym),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            FilledTonalButton(
+                onClick = onCopyClick,
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = if (copiedFeedback) Icons.Default.Check else Icons.Default.ContentCopy,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(
+                        if (copiedFeedback) R.string.popup_copied_feedback else R.string.popup_copy_definition
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (!isReadOnlySelection) {
+                Button(
+                    onClick = onReplaceClick,
+                    modifier = Modifier.weight(1.2f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FindReplace,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.popup_replace_text, entry.headword),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PopupEmptyState(query: String) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 18.dp)
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.errorContainer,
+            modifier = Modifier.size(48.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Default.SearchOff,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = stringResource(R.string.popup_no_results_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.popup_no_results_subtitle, query),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFCBD5E1)
+@Composable
+private fun PopupBabylonHtmlPreview() {
+    DictExpressiveTheme(darkTheme = false, dynamicColor = false) {
+        PopupTranslateOverlay(
+            activeSection = PopupSection.SEARCH,
+            query = "casa",
+            savedWordsFilter = "",
+            dictionaries = emptyList(),
+            selectedDictionaryId = null,
+            results = listOf(
+                DictionarySearchResult(
+                    id = 1L,
+                    dictionaryId = 1L,
+                    dictionaryTitle = "Babylon PT-EN",
+                    headword = "casa",
+                    phonetic = "/ˈka.zɐ/",
+                    partOfSpeech = "subst.",
+                    definition = "house; see also moradia.",
+                    definitionHtml = "<font color=\"#000080\"><b>house</b></font>; see also <a href=\"bword://moradia\">moradia</a>.",
+                    examples = null,
+                    synonyms = "lar",
+                    etymology = null,
+                    matchedSnippet = null,
+                    relevanceScore = -6.8
+                )
+            ),
+            savedWords = emptyList(),
+            totalSavedCount = 1,
+            savedWordKeys = setOf("casa|babylon pt-en"),
+            isSearching = false,
+            isReadOnlySelection = true,
+            dynamicColorEnabled = true,
+            cardOpacity = 0.90f,
+            isWindowBlurSupported = true,
+            autoFocusSearchToken = 0L,
+            importStatus = ImportUiStatus(),
+            onSelectSection = {},
+            onQueryChange = {},
+            onSavedWordsFilterChange = {},
+            onSelectTermImmediate = {},
+            onToggleSaveWord = {},
+            onRemoveSavedWord = {},
+            onReopenSavedWord = {},
+            onSelectDictionary = {},
+            onDeleteDictionary = {},
+            onToggleDynamicColor = {},
+            onCardOpacityChange = {},
+            onImportUri = { _, _ -> },
+            onDismissImportMessage = {},
+            onCopyEntry = {},
+            onReplaceSelectedText = {},
+            onDismiss = {}
+        )
+    }
+}

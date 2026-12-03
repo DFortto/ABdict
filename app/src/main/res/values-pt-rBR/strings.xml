@@ -1,0 +1,71 @@
+<resources>
+    <!-- Integração do App e Sistema -->
+    <string name="app_name">ABdict</string>
+    <string name="process_text_label">Definir no ABdict</string>
+
+    <!-- Navegação e Menu -->
+    <string name="nav_search">Buscar</string>
+    <string name="nav_saved_words">Palavras Salvas</string>
+    <string name="nav_saved_words_with_count">Palavras Salvas (%1$d)</string>
+    <string name="nav_dictionaries">Dicionários</string>
+    <string name="menu_more_options">Mais opções</string>
+    <string name="menu_import_dictionary">Importar dicionário (.bgl, .ld2, .tar.bz2)</string>
+    <string name="menu_toggle_dynamic_color">Cores Dinâmicas</string>
+    <string name="menu_card_opacity_label">Opacidade do card: %1$d%%</string>
+    <string name="menu_blur_fallback_hint">Desfoque indisponível — usando 100%% opaco</string>
+    <string name="menu_about">Sobre</string>
+    <string name="about_version_format">Versão %1$s</string>
+    <string name="about_developer_label">Desenvolvedor</string>
+    <string name="about_developer_name">DFortto</string>
+    <string name="about_origin_google_play">Distribuição oficial • Google Play</string>
+    <string name="about_origin_fdroid">Distribuição oficial • F-Droid</string>
+    <string name="about_origin_sideload">Instalação local / Sideload</string>
+    <string name="about_signature_mismatch">Assinatura não oficial ou modificada</string>
+    <string name="about_close_button">Fechar</string>
+    <string name="cd_close_popup">Fechar pop-up</string>
+
+    <!-- Busca e Filtros de Dicionário -->
+    <string name="search_placeholder">Buscar verbetes ou definições (FTS5)…</string>
+    <string name="cd_clear_search">Limpar busca</string>
+    <string name="filter_all_dictionaries">Todos</string>
+    <string name="quick_suggestions_title">Verbetes disponíveis</string>
+
+    <!-- Detalhes do Verbete e Ações -->
+    <string name="cd_save_word">Salvar palavra nos favoritos</string>
+    <string name="cd_remove_saved_word">Remover palavra dos favoritos</string>
+    <string name="etymology_prefix">Etimologia: %1$s</string>
+    <string name="popup_copy_definition">Copiar</string>
+    <string name="popup_copied_feedback">Copiado</string>
+    <string name="popup_replace_text">Substituir por “%1$s”</string>
+
+    <!-- Estados Vazios da Busca -->
+    <string name="popup_no_results_title">Nenhum verbete encontrado</string>
+    <string name="popup_no_results_subtitle">Não encontramos correspondências no índice FTS5 para “%1$s”.</string>
+
+    <!-- Tela de Palavras Salvas -->
+    <string name="saved_words_search_placeholder">Filtrar palavras salvas…</string>
+    <string name="saved_words_empty_title">Nenhuma palavra salva ainda</string>
+    <string name="saved_words_empty_subtitle">Toque no ícone de estrela ao lado de qualquer palavra para salvá-la aqui.</string>
+    <string name="saved_words_no_filter_matches">Nenhuma palavra salva corresponde a “%1$s”.</string>
+    <string name="saved_word_date_label">Salva em %1$s</string>
+    <string name="cd_delete_saved_word">Remover palavra salva</string>
+
+    <!-- Tela de Gerenciamento de Dicionários -->
+    <string name="dictionaries_import_button">Importar .bgl, .ld2, .tar.bz2 ou TSV</string>
+    <string name="dictionaries_empty_title">Nenhum dicionário instalado</string>
+    <string name="dictionaries_empty_subtitle">Importe um arquivo de dicionário Babylon (.bgl), Lingoes (.ld2), StarDict (.tar.bz2 / .ifo) ou TSV.</string>
+    <string name="dictionary_entry_count_format">%1$d verbetes • %2$s → %3$s</string>
+    <string name="cd_delete_dictionary">Remover dicionário</string>
+
+    <!-- Mensagens do WorkManager e Importação de Dicionário -->
+    <string name="work_import_enqueued">Preparando importação do dicionário…</string>
+    <string name="work_import_reading_metadata">Lendo cabeçalho do dicionário…</string>
+    <string name="work_import_progress_batch">Importando “%1$s”: %2$d verbetes…</string>
+    <string name="work_import_optimizing_fts">Otimizando índice de busca FTS5…</string>
+    <string name="work_import_completed">Importação concluída (%1$d verbetes indexados em FTS5).</string>
+    <string name="work_import_error_open_uri">Não foi possível abrir o arquivo de dicionário selecionado.</string>
+    <string name="work_import_error_generic">Falha ao importar dicionário: %1$s</string>
+    <string name="work_import_error_unknown">Ocorreu um erro inesperado durante a importação do dicionário.</string>
+    <string name="work_notification_channel_name">Importação de Dicionários</string>
+    <string name="work_notification_title">Importando dicionário</string>
+</resources>

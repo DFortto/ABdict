@@ -1,0 +1,60 @@
+# ==============================================================================
+# ABdict — Git Ignore Rules
+# ==============================================================================
+
+# Keystores, Signing & Secrets (NEVER commit)
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+signing.properties
+.env
+.env.*
+
+# Local SDK & Environment Paths
+local.properties
+/local.properties
+
+# Gradle & Build Outputs
+.gradle/
+**/build/
+/build
+app/build
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# External / Personal Dictionary Binaries (keep out of source control)
+*.bgl
+*.BGL
+*.ld2
+*.LD2
+*.tar.bz2
+*.tbz2
+*.dz
+*.dict
+*.idx
+*.ifo
+*.mdx
+*.mdd
+*.dsl
+
+# OS & Editor Temp Files
+.DS_Store
+Thumbs.db
+*~
+*.swp

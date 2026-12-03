@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="16 16 76 76" role="img" aria-label="ABdict Logo">
+  <!-- Papyrus Rounded Badge Background -->
+  <rect x="16" y="16" width="76" height="76" rx="22" fill="#F7EAD9" stroke="#E5D1B8" stroke-width="1.2"/>
+
+  <!-- Pediment (Smooth Triangular Roof) -->
+  <path d="M54,25 L80,38 L28,38 Z" fill="#8F3D24" stroke="#8F3D24" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- Architrave (Horizontal Bar) -->
+  <rect x="30" y="40.5" width="48" height="3" rx="1.5" fill="#D98A2B"/>
+
+  <!-- Outer Pill Columns -->
+  <rect x="31" y="46" width="5.5" height="20" rx="2.75" fill="#8F3D24"/>
+  <rect x="71.5" y="46" width="5.5" height="20" rx="2.75" fill="#8F3D24"/>
+
+  <!-- Integrated Geometric Letter 'A' -->
+  <path d="M43,66 L54,46 L65,66" fill="none" stroke="#8F3D24" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="46.6" y1="59.5" x2="61.4" y2="59.5" stroke="#D98A2B" stroke-width="4.4" stroke-linecap="round"/>
+
+  <!-- Lying Hardcover Book Base -->
+  <path d="M80,69 L34,69 C29,69 27,71.5 27,74.5 C27,77.5 29,80 34,80 L80,80 Z" fill="#8F3D24" stroke="#8F3D24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Inner Book Pages -->
+  <path d="M34.5,71 L79,71 L79,78 L34.5,78 C33.4,78 33,76.8 33,74.5 C33,72.2 33.4,71 34.5,71 Z" fill="#F7EAD9"/>
+
+  <!-- Page Relief Lines -->
+  <g stroke="#D98A2B" stroke-opacity="0.65" stroke-width="0.9" stroke-linecap="round">
+    <line x1="35" y1="72.75" x2="77.5" y2="72.75"/>
+    <line x1="35" y1="74.5" x2="77.5" y2="74.5"/>
+    <line x1="35" y1="76.25" x2="77.5" y2="76.25"/>
+  </g>
+
+  <!-- Ribbon Bookmark -->
+  <path d="M35.5,73.5 L40.5,73.5 L40.5,83.5 L38,81.5 L35.5,83.5 Z" fill="#D98A2B" stroke="#D98A2B" stroke-width="0.5" stroke-linejoin="round"/>
+</svg>
