@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — ABdict (io.github.dfortto.abdict)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #FAF6F0;
+      --card: #FFFFFF;
+      --text: #221A15;
+      --muted: #66584F;
+      --accent: #8F3D24;
+      --accent-soft: #F7EAD9;
+      --border: #E5D7C8;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #18120F;
+        --card: #231B17;
+        --text: #F5EAE1;
+        --muted: #C4B2A5;
+        --accent: #EE9E45;
+        --accent-soft: #35251D;
+        --border: #3D2F27;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 2rem 1rem 4rem;
+    }
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.25rem 2rem;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 1.1rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 1.75rem;
+    }
+    header img {
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+    }
+    h1 {
+      font-size: 1.75rem;
+      margin: 0 0 0.25rem;
+    }
+    .meta {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin: 0;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      margin-top: 0.5rem;
+    }
+    h2 {
+      margin-top: 2rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 1.35rem;
+    }
+    h3 {
+      margin-top: 1.35rem;
+      margin-bottom: 0.4rem;
+      font-size: 1.08rem;
+    }
+    ul { padding-left: 1.3rem; }
+    li { margin-bottom: 0.45rem; }
+    code {
+      background: var(--accent-soft);
+      padding: 0.12rem 0.38rem;
+      border-radius: 6px;
+      font-size: 0.9em;
+    }
+    a { color: var(--accent); }
+    footer {
+      margin-top: 2.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="abdict-logo.svg" alt="ABdict Logo" />
+      <div>
+        <h1>Privacy Policy / Política de Privacidade — ABdict</h1>
+        <p class="meta">
+          <strong>App:</strong> ABdict (<code>io.github.dfortto.abdict</code>) &bull;
+          <strong>Developer:</strong> DFortto &bull;
+          <strong>Effective Date:</strong> December 4, 2026
+        </p>
+        <span class="badge">100% Offline &bull; Zero Data Collection &bull; Ad-Free &bull; Open Source (GPLv3)</span>
+      </div>
+    </header>
+
+    <section lang="en">
+      <h2>English — Privacy Policy</h2>
+
+      <h3>1. Overview</h3>
+      <p>
+        <strong>ABdict</strong> (package ID <code>io.github.dfortto.abdict</code>), developed by <strong>DFortto</strong>,
+        is an open-source, ad-free, 100% offline dictionary application for Android licensed under the GNU General Public License v3.0 (GPLv3).
+        <strong>ABdict does not collect, transmit, store on external servers, sell, or share any personal or sensitive user or device data.</strong>
+      </p>
+
+      <h3>2. Data Collection and Usage</h3>
+      <ul>
+        <li><strong>No Personal or Sensitive Data Collected:</strong> ABdict does not ask for accounts, names, email addresses, phone numbers, precise or approximate location, contacts, photos, microphone, camera, advertising IDs, or payment information.</li>
+        <li><strong>No Analytics, Ads, or Trackers:</strong> ABdict embeds zero third-party analytics SDKs, crash-reporting trackers, or advertising networks.</li>
+        <li><strong>Zero Network Access:</strong> ABdict does not declare <code>android.permission.INTERNET</code> or <code>android.permission.ACCESS_NETWORK_STATE</code> and cannot make network connections.</li>
+      </ul>
+
+      <h3>3. On-Device Local Processing &amp; Storage</h3>
+      <ul>
+        <li><strong>Dictionary Lookups &amp; Text Selection (<code>ACTION_PROCESS_TEXT</code>):</strong> Words searched inside ABdict or looked up from Android's text-selection context menu ("Define in ABdict") are processed exclusively on your device against the local SQLite FTS5 database.</li>
+        <li><strong>Saved Words &amp; App Settings:</strong> Bookmarked words ("Saved Words") and UI preferences (such as floating card opacity) remain strictly inside the app's private local storage on your device. You may delete saved words inside the app at any time or erase all local data by clearing storage or uninstalling ABdict.</li>
+        <li><strong>User-Imported Dictionary Files:</strong> When importing dictionary files (<code>.bgl</code>, <code>.ld2</code>, <code>.ifo</code>, <code>.dict.dz</code>, <code>.tar.bz2</code>, <code>.tbz2</code>, <code>.tsv</code>), ABdict accesses only the individual file you select via Android's native Storage Access Framework picker without requesting broad device storage permissions.</li>
+      </ul>
+
+      <h3>4. Data Sharing with Third Parties</h3>
+      <p>
+        Because ABdict collects <strong>no user or device data whatsoever</strong>, no data is shared with any third party.
+      </p>
+
+      <h3>5. Children's Privacy</h3>
+      <p>
+        ABdict does not collect personal information from any user of any age, including children under 13.
+      </p>
+
+      <h3>6. Open-Source Verification &amp; Contact</h3>
+      <p>
+        ABdict's complete source code can be publicly inspected at
+        <a href="https://github.com/DFortto/ABdict">https://github.com/DFortto/ABdict</a>.
+        For any questions regarding this Privacy Policy, please contact the developer <strong>DFortto</strong> via GitHub Issues:
+        <a href="https://github.com/DFortto/ABdict/issues">https://github.com/DFortto/ABdict/issues</a>.
+      </p>
+    </section>
+
+    <section lang="pt-BR">
+      <h2>Português (Brasil) — Política de Privacidade</h2>
+
+      <h3>1. Visão Geral</h3>
+      <p>
+        O <strong>ABdict</strong> (pacote <code>io.github.dfortto.abdict</code>), desenvolvido por <strong>DFortto</strong>,
+        é um aplicativo de dicionário para Android de código aberto (GNU GPLv3), gratuito, sem anúncios e <strong>100% offline</strong>.
+        <strong>O ABdict não coleta, não transmite, não armazena em servidores externos, não vende e não compartilha nenhum dado pessoal ou sensível do usuário ou do dispositivo.</strong>
+      </p>
+
+      <h3>2. Coleta e Uso de Dados</h3>
+      <ul>
+        <li><strong>Zero Coleta de Dados Pessoais ou Sensíveis:</strong> O aplicativo não solicita conta, login, nome, e-mail, telefone, localização, contatos, fotos, câmera, microfone, ID de publicidade ou dados financeiros.</li>
+        <li><strong>Sem Anúncios, Analytics ou Rastreadores:</strong> O ABdict não inclui nenhum SDK de terceiros para publicidade, telemetria ou rastreamento.</li>
+        <li><strong>Sem Acesso à Rede:</strong> O ABdict não possui as permissões <code>android.permission.INTERNET</code> nem <code>android.permission.ACCESS_NETWORK_STATE</code>, não realizando conexões externas.</li>
+      </ul>
+
+      <h3>3. Processamento e Armazenamento Exclusivamente Locais</h3>
+      <ul>
+        <li><strong>Buscas e Seleção de Texto (<code>ACTION_PROCESS_TEXT</code>):</strong> Qualquer termo pesquisado no app ou consultado via menu de seleção de texto do Android ("Definir no ABdict") é processado unicamente no banco de dados SQLite FTS5 local no seu aparelho.</li>
+        <li><strong>Palavras Salvas e Preferências:</strong> Seus vocábulos favoritos ("Palavras Salvas") e preferências visuais (como a opacidade do card flutuante) ficam armazenados exclusivamente no espaço interno privado do aplicativo no próprio dispositivo, podendo ser removidos a qualquer momento no app ou desinstalando o aplicativo.</li>
+        <li><strong>Arquivos de Dicionário Importados:</strong> Na importação de dicionários (<code>.bgl</code>, <code>.ld2</code>, <code>.ifo</code>, <code>.dict.dz</code>, <code>.tar.bz2</code>, <code>.tbz2</code>, <code>.tsv</code>), o ABdict lê apenas o arquivo escolhido explicitamente por você através do seletor nativo do Android (Storage Access Framework), sem exigir permissões amplas de armazenamento.</li>
+      </ul>
+
+      <h3>4. Compartilhamento de Dados com Terceiros</h3>
+      <p>
+        Como <strong>nenhum dado</strong> do usuário ou do dispositivo é coletado, nenhuma informação é compartilhada com terceiros sob nenhuma circunstância.
+      </p>
+
+      <h3>5. Privacidade Infantil</h3>
+      <p>
+        O ABdict não coleta informações pessoais de nenhum usuário, incluindo crianças menores de 13 anos.
+      </p>
+
+      <h3>6. Transparência Open-Source e Contato</h3>
+      <p>
+        Todo o código-fonte pode ser auditado publicamente em
+        <a href="https://github.com/DFortto/ABdict">https://github.com/DFortto/ABdict</a>.
+        Para dúvidas sobre esta Política de Privacidade, entre em contato com o desenvolvedor <strong>DFortto</strong> pelo canal oficial:
+        <a href="https://github.com/DFortto/ABdict/issues">https://github.com/DFortto/ABdict/issues</a>.
+      </p>
+    </section>
+
+    <footer>
+      &copy; 2026 DFortto &bull; ABdict (<code>io.github.dfortto.abdict</code>) &bull; Licensed under GNU GPLv3.
+    </footer>
+  </main>
+</body>
+</html>

@@ -120,4 +120,5 @@ app/build/outputs/apk/debug/app-debug.apk
 
 - **Author / Developer:** **DFortto**
 - **License:** Distributed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE) for the full license text.
+- **Privacy Policy:** 100% offline with zero data collection — see [PRIVACY_POLICY.md](PRIVACY_POLICY.md).
 - **Bundled Starter Vocabulary:** The preloaded *English Basic Dictionary* consists exclusively of free, public-domain lexical definitions inspired by GCIDE / open lexical resources.
