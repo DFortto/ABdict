@@ -21,7 +21,7 @@
 -keep class * extends androidx.room3.RoomDatabase { *; }
 -keep @androidx.room3.Entity class * { *; }
 -keep @androidx.room3.Dao class * { *; }
--keep class com.example.dictapp.data.local.model.** { *; }
+-keep class io.github.dfortto.abdict.data.local.model.** { *; }
 
 # 4. Preservação do CoroutineWorker instanciado via reflexão pelo WorkManager
 -keep class * extends androidx.work.CoroutineWorker {

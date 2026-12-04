@@ -73,7 +73,7 @@ Out of the box, ABdict ships with a clean public-domain **English Basic Dictiona
 ## Project Structure
 
 ```text
-app/src/main/java/com/example/dictapp/
+app/src/main/java/io/github/dfortto/abdict/
 ├── data/
 │   ├── local/        # Room 3 AppDatabase, DAOs, Entities, @Fts5 table & query sanitizer
 │   ├── parser/       # BglParser, Ld2Parser, StarDictParser, TarBz2StarDictExtractor, TsvDictionaryParser

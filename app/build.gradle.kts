@@ -19,11 +19,11 @@ val hasReleaseKeystore = keystorePropertiesFile.isFile &&
     !keystoreProperties.getProperty("storeFile").isNullOrBlank()
 
 android {
-    namespace = "com.example.dictapp"
+    namespace = "io.github.dfortto.abdict"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.dictapp"
+        applicationId = "io.github.dfortto.abdict"
         minSdk = 26
         targetSdk = 36
         versionCode = 2
