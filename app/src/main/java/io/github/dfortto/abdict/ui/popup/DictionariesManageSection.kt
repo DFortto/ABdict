@@ -140,6 +140,16 @@ fun DictionariesManageSection(
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                dict.author?.takeIf { it.isNotBlank() }?.let { author ->
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = author,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.tertiary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                                 dict.description?.takeIf { it.isNotBlank() }?.let { desc ->
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(

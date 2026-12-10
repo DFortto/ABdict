@@ -44,8 +44,18 @@ enum class PopupSection {
 
 data class ImportUiStatus(
     val isImporting: Boolean = false,
-    val message: String? = null
-)
+    val isBuiltInIndexing: Boolean = false,
+    val message: String? = null,
+    val importedEntries: Int = 0,
+    val totalEstimatedEntries: Int? = null
+) {
+    val progressFraction: Float?
+        get() {
+            val total = totalEstimatedEntries ?: return null
+            if (total <= 0 || importedEntries <= 0) return null
+            return (importedEntries.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+        }
+}
 
 private data class SearchRequest(
     val query: String,
@@ -103,6 +113,8 @@ class DictionaryViewModel(
     val importStatus: StateFlow<ImportUiStatus> = _importStatus.asStateFlow()
 
     private var importObserverJob: Job? = null
+    private var builtInObserverJob: Job? = null
+    private var builtInCheckTriggered: Boolean = false
 
     val dictionaries: StateFlow<List<DictionaryEntity>> = repository
         .observeDictionaries()
@@ -165,6 +177,131 @@ class DictionaryViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = emptyList()
         )
+
+    /**
+     * Garante, sem travar a UI, que o dicionário inglês completo integrado
+     * (`assets/default_dict/oewn_2025_en.tsvgz`) seja indexado em segundo plano via WorkManager
+     * na primeira abertura ou migrado automaticamente para usuários que tinham a base antiga.
+     */
+    fun ensureBuiltInDictionarySeeded(context: Context) {
+        if (builtInCheckTriggered) return
+        builtInCheckTriggered = true
+
+        val appContext = context.applicationContext
+        val workManager = WorkManager.getInstance(appContext)
+        observeBuiltInIndexingWork(appContext, workManager)
+
+        viewModelScope.launch {
+            val seededCode = uiPrefs?.getString(PREF_BUILTIN_DICT_SEEDED_CODE, null)
+            val isMarkedComplete = seededCode == DictionaryRepository.BUILTIN_DICTIONARY_CODE
+            val hasCurrentBuiltIn = repository.findDictionaryByCode(
+                DictionaryRepository.BUILTIN_DICTIONARY_CODE
+            ) != null
+            val hasLegacyStarter = repository.hasLegacyStarterDictionary()
+            val hasAnyEntries = repository.hasAnyEntries()
+
+            when {
+                // Importação concluída anteriormente (marcador só é gravado após sucesso total).
+                isMarkedComplete && hasCurrentBuiltIn -> {
+                    if (hasLegacyStarter) repository.purgeLegacyStarterDictionaries()
+                }
+
+                // Usuário removeu o dicionário integrado de propósito e ainda tem outros dicionários.
+                isMarkedComplete && hasAnyEntries -> Unit
+
+                // Primeira abertura, migração, ou importação anterior incompleta/interrompida
+                // (existe cópia parcial sem marcador de conclusão): reindexa do zero em segundo plano.
+                else -> {
+                    _importStatus.value = ImportUiStatus(
+                        isImporting = true,
+                        isBuiltInIndexing = true,
+                        message = appContext.getString(R.string.builtin_dict_indexing_start)
+                    )
+                    workManager.enqueueUniqueWork(
+                        DictionaryImportWorker.UNIQUE_BUILTIN_WORK_NAME,
+                        ExistingWorkPolicy.KEEP,
+                        DictionaryImportWorker.buildBuiltInAssetRequest()
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observeBuiltInIndexingWork(appContext: Context, workManager: WorkManager) {
+        builtInObserverJob?.cancel()
+        builtInObserverJob = viewModelScope.launch {
+            var sawActiveWork = false
+            workManager
+                .getWorkInfosForUniqueWorkFlow(DictionaryImportWorker.UNIQUE_BUILTIN_WORK_NAME)
+                .collect { infos ->
+                    val info = infos.firstOrNull() ?: return@collect
+                    // Não sobrescreve banner se uma importação manual do usuário estiver ativa
+                    val current = _importStatus.value
+                    if (current.isImporting && !current.isBuiltInIndexing) return@collect
+
+                    when (info.state) {
+                        WorkInfo.State.ENQUEUED,
+                        WorkInfo.State.BLOCKED -> {
+                            sawActiveWork = true
+                            _importStatus.value = ImportUiStatus(
+                                isImporting = true,
+                                isBuiltInIndexing = true,
+                                message = appContext.getString(R.string.builtin_dict_indexing_start)
+                            )
+                        }
+
+                        WorkInfo.State.RUNNING -> {
+                            sawActiveWork = true
+                            val progressMsg = info.progress.getString(DictionaryImportWorker.KEY_STATUS_MESSAGE)
+                                ?: appContext.getString(R.string.builtin_dict_indexing_start)
+                            val imported = info.progress.getInt(DictionaryImportWorker.KEY_IMPORTED_COUNT, 0)
+                            val total = info.progress.getInt(DictionaryImportWorker.KEY_TOTAL_ESTIMATED, 0)
+                                .takeIf { it > 0 }
+                            _importStatus.value = ImportUiStatus(
+                                isImporting = true,
+                                isBuiltInIndexing = true,
+                                message = progressMsg,
+                                importedEntries = imported,
+                                totalEstimatedEntries = total
+                            )
+                        }
+
+                        WorkInfo.State.SUCCEEDED -> {
+                            if (sawActiveWork) {
+                                val doneMsg = info.outputData.getString(DictionaryImportWorker.KEY_STATUS_MESSAGE)
+                                val imported = info.outputData.getInt(DictionaryImportWorker.KEY_IMPORTED_COUNT, 0)
+                                val total = info.outputData.getInt(DictionaryImportWorker.KEY_TOTAL_ESTIMATED, 0)
+                                    .takeIf { it > 0 }
+                                _importStatus.value = ImportUiStatus(
+                                    isImporting = false,
+                                    isBuiltInIndexing = false,
+                                    message = doneMsg,
+                                    importedEntries = imported,
+                                    totalEstimatedEntries = total
+                                )
+                                sawActiveWork = false
+                            }
+                        }
+
+                        WorkInfo.State.FAILED,
+                        WorkInfo.State.CANCELLED -> {
+                            if (sawActiveWork) {
+                                val errMsg = info.outputData.getString(DictionaryImportWorker.KEY_STATUS_MESSAGE)
+                                    ?: appContext.getString(R.string.work_import_error_unknown)
+                                _importStatus.value = ImportUiStatus(
+                                    isImporting = false,
+                                    isBuiltInIndexing = false,
+                                    message = errMsg
+                                )
+                                sawActiveWork = false
+                                // Permite nova tentativa automática na próxima abertura do app.
+                                builtInCheckTriggered = false
+                            }
+                        }
+                    }
+                }
+        }
+    }
 
     fun handleLaunchIntent(selectedProcessText: String?, isReadOnly: Boolean) {
         _activeSection.value = PopupSection.SEARCH
@@ -262,6 +399,7 @@ class DictionaryViewModel(
 
         _importStatus.value = ImportUiStatus(
             isImporting = true,
+            isBuiltInIndexing = false,
             message = appContext.getString(R.string.work_import_enqueued)
         )
 
@@ -280,6 +418,7 @@ class DictionaryViewModel(
                     WorkInfo.State.BLOCKED -> {
                         _importStatus.value = ImportUiStatus(
                             isImporting = true,
+                            isBuiltInIndexing = false,
                             message = appContext.getString(R.string.work_import_enqueued)
                         )
                     }
@@ -287,9 +426,15 @@ class DictionaryViewModel(
                     WorkInfo.State.RUNNING -> {
                         val progressMsg = info.progress.getString(DictionaryImportWorker.KEY_STATUS_MESSAGE)
                             ?: appContext.getString(R.string.work_import_reading_metadata)
+                        val imported = info.progress.getInt(DictionaryImportWorker.KEY_IMPORTED_COUNT, 0)
+                        val total = info.progress.getInt(DictionaryImportWorker.KEY_TOTAL_ESTIMATED, 0)
+                            .takeIf { it > 0 }
                         _importStatus.value = ImportUiStatus(
                             isImporting = true,
-                            message = progressMsg
+                            isBuiltInIndexing = false,
+                            message = progressMsg,
+                            importedEntries = imported,
+                            totalEstimatedEntries = total
                         )
                     }
 
@@ -297,6 +442,7 @@ class DictionaryViewModel(
                         val doneMsg = info.outputData.getString(DictionaryImportWorker.KEY_STATUS_MESSAGE)
                         _importStatus.value = ImportUiStatus(
                             isImporting = false,
+                            isBuiltInIndexing = false,
                             message = doneMsg
                         )
                     }
@@ -307,6 +453,7 @@ class DictionaryViewModel(
                             ?: appContext.getString(R.string.work_import_error_unknown)
                         _importStatus.value = ImportUiStatus(
                             isImporting = false,
+                            isBuiltInIndexing = false,
                             message = errMsg
                         )
                     }
@@ -323,6 +470,15 @@ class DictionaryViewModel(
         private const val UI_PREFS_NAME = "dictapp_ui_preferences"
         private const val PREF_CARD_OPACITY = "pref_card_opacity"
         private const val PREF_DYNAMIC_COLOR = "pref_dynamic_color"
+        private const val PREF_BUILTIN_DICT_SEEDED_CODE = "pref_builtin_dict_seeded_code"
+
+        fun markBuiltInDictionarySeeded(context: Context, code: String) {
+            context.applicationContext
+                .getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(PREF_BUILTIN_DICT_SEEDED_CODE, code)
+                .apply()
+        }
 
         fun savedKey(word: String, dictionaryTitle: String): String =
             "${word.trim().lowercase()}|${dictionaryTitle.trim().lowercase()}"

@@ -13,6 +13,7 @@
     <string name="menu_toggle_dynamic_color">Cores Dinâmicas</string>
     <string name="menu_card_opacity_label">Opacidade do card: %1$d%%</string>
     <string name="menu_blur_fallback_hint">Desfoque indisponível — usando 100%% opaco</string>
+    <string name="menu_report_bug_feedback">Reportar Erro / Feedback</string>
     <string name="menu_about">Sobre</string>
     <string name="about_version_format">Versão %1$s</string>
     <string name="about_developer_label">Desenvolvedor</string>
@@ -21,8 +22,20 @@
     <string name="about_origin_fdroid">Distribuição oficial • F-Droid</string>
     <string name="about_origin_sideload">Instalação local / Sideload</string>
     <string name="about_signature_mismatch">Assinatura não oficial ou modificada</string>
+    <string name="about_builtin_dict_credit">Dicionário integrado: Open English WordNet 2025 (CC BY 4.0)</string>
     <string name="about_close_button">Fechar</string>
     <string name="cd_close_popup">Fechar pop-up</string>
+
+    <!-- Diálogo Offline de Relato de Bugs e Feedback -->
+    <string name="feedback_dialog_title">Reportar Erro / Feedback</string>
+    <string name="feedback_dialog_privacy_notice">O ABdict é 100% offline: nenhum dado é enviado automaticamente. Ao escolher uma opção abaixo, seu navegador ou app de e-mail será aberto apenas com metadados técnicos não sensíveis pré-preenchidos (nunca buscas, favoritos ou nomes de arquivos pessoais).</string>
+    <string name="feedback_preview_label">Metadados técnicos incluídos</string>
+    <string name="feedback_action_github">Reportar no GitHub (Recomendado)</string>
+    <string name="feedback_action_email">Enviar por E-mail</string>
+    <string name="feedback_action_copy_info">Copiar dados do aparelho</string>
+    <string name="feedback_info_copied">Dados do aparelho copiados</string>
+    <string name="feedback_error_no_browser">Nenhum navegador encontrado neste aparelho.</string>
+    <string name="feedback_error_no_email_app">Nenhum aplicativo de e-mail encontrado neste aparelho.</string>
 
     <!-- Busca e Filtros de Dicionário -->
     <string name="search_placeholder">Buscar verbetes ou definições (FTS5)…</string>
@@ -68,4 +81,9 @@
     <string name="work_import_error_unknown">Ocorreu um erro inesperado durante a importação do dicionário.</string>
     <string name="work_notification_channel_name">Importação de Dicionários</string>
     <string name="work_notification_title">Importando dicionário</string>
+    <string name="builtin_dict_indexing_start">Indexando dicionário inglês integrado…</string>
+    <string name="builtin_dict_indexing_progress">Indexando dicionário inglês integrado… %1$,d verbetes</string>
+    <string name="builtin_dict_indexing_progress_total">Indexando dicionário inglês integrado… %1$,d / %2$,d</string>
+    <string name="builtin_dict_indexing_optimizing">Finalizando índice de busca FTS5…</string>
+    <string name="builtin_dict_indexing_completed">Open English WordNet pronto (%1$,d verbetes).</string>
 </resources>

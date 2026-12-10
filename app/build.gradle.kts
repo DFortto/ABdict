@@ -26,8 +26,14 @@ android {
         applicationId = "io.github.dfortto.abdict"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 4
+        versionName = "1.0.3"
+
+        val supportEmail = keystoreProperties.getProperty("supportEmail", "")
+            .trim()
+            .replace("\\", "")
+            .replace("\"", "")
+        buildConfigField("String", "SUPPORT_EMAIL", "\"$supportEmail\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -72,6 +78,11 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    // O dicionário integrado já é GZIP: evita recompressão inútil no APK/AAB.
+    androidResources {
+        noCompress += "tsvgz"
     }
 }
 

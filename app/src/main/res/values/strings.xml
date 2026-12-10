@@ -13,6 +13,7 @@
     <string name="menu_toggle_dynamic_color">Dynamic Color</string>
     <string name="menu_card_opacity_label">Card opacity: %1$d%%</string>
     <string name="menu_blur_fallback_hint">Blur unavailable — using 100%% opaque</string>
+    <string name="menu_report_bug_feedback">Report a Bug / Feedback</string>
     <string name="menu_about">About</string>
     <string name="about_version_format">Version %1$s</string>
     <string name="about_developer_label">Developer</string>
@@ -21,8 +22,20 @@
     <string name="about_origin_fdroid">Official distribution • F-Droid</string>
     <string name="about_origin_sideload">Local / Sideload installation</string>
     <string name="about_signature_mismatch">Unofficial or modified package signature</string>
+    <string name="about_builtin_dict_credit">Built-in dictionary: Open English WordNet 2025 (CC BY 4.0)</string>
     <string name="about_close_button">Close</string>
     <string name="cd_close_popup">Close pop-up</string>
+
+    <!-- Offline Bug Report & Feedback Dialog -->
+    <string name="feedback_dialog_title">Report a Bug / Feedback</string>
+    <string name="feedback_dialog_privacy_notice">ABdict is 100% offline: no data is sent automatically. Choosing an option below opens your browser or email app with non-sensitive technical metadata pre-filled (never searched words, saved words, or dictionary filenames).</string>
+    <string name="feedback_preview_label">Technical metadata included</string>
+    <string name="feedback_action_github">Report on GitHub (Recommended)</string>
+    <string name="feedback_action_email">Send via Email</string>
+    <string name="feedback_action_copy_info">Copy device info</string>
+    <string name="feedback_info_copied">Device info copied</string>
+    <string name="feedback_error_no_browser">No web browser app found on this device.</string>
+    <string name="feedback_error_no_email_app">No email app found on this device.</string>
 
     <!-- Search & Dictionary Filters -->
     <string name="search_placeholder">Search words or definitions (FTS5)…</string>
@@ -68,4 +81,9 @@
     <string name="work_import_error_unknown">An unexpected error occurred during dictionary import.</string>
     <string name="work_notification_channel_name">Dictionary Imports</string>
     <string name="work_notification_title">Importing dictionary</string>
+    <string name="builtin_dict_indexing_start">Indexing built-in English dictionary…</string>
+    <string name="builtin_dict_indexing_progress">Indexing built-in English dictionary… %1$,d entries</string>
+    <string name="builtin_dict_indexing_progress_total">Indexing built-in English dictionary… %1$,d / %2$,d</string>
+    <string name="builtin_dict_indexing_optimizing">Finalizing FTS5 search index…</string>
+    <string name="builtin_dict_indexing_completed">Open English WordNet ready (%1$,d entries).</string>
 </resources>

@@ -3,16 +3,25 @@ package io.github.dfortto.abdict
 
 import io.github.dfortto.abdict.data.local.fts.Fts5QuerySanitizer
 import io.github.dfortto.abdict.data.parser.TsvDictionaryParser
+import io.github.dfortto.abdict.data.repository.DictionaryRepository
 import io.github.dfortto.abdict.domain.parser.DictionaryInputSource
 import io.github.dfortto.abdict.security.AppIntegrityChecker
 import io.github.dfortto.abdict.security.InstallOrigin
 import io.github.dfortto.abdict.security.SignatureIntegrity
+import io.github.dfortto.abdict.ui.popup.FeedbackDiagnosticInfo
+import io.github.dfortto.abdict.ui.popup.FeedbackReportBuilder
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileInputStream
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 
 class DictionaryParserAndFtsTest {
 
@@ -92,5 +101,97 @@ class DictionaryParserAndFtsTest {
                 isDebugBuild = false
             )
         )
+    }
+
+    @Test
+    fun `FeedbackReportBuilder builds safe technical diagnostics and encoded GitHub and mailto URIs`() {
+        val sampleInfo = FeedbackDiagnosticInfo(
+            versionName = "1.0.2",
+            versionCode = 3,
+            androidRelease = "16",
+            androidSdkInt = 36,
+            deviceManufacturer = "Google",
+            deviceModel = "Pixel 8",
+            appLanguageTag = "pt-BR",
+            importedDictionariesCount = 2,
+            totalActiveDictionariesCount = 3
+        )
+
+        val deviceBlock = FeedbackReportBuilder.buildDeviceInfoBlock(sampleInfo)
+        assertTrue(deviceBlock.contains("1.0.2 (3)"))
+        assertTrue(deviceBlock.contains("16 (API 36)"))
+        assertTrue(deviceBlock.contains("Google Pixel 8"))
+        assertTrue(deviceBlock.contains("pt-BR"))
+        assertTrue(deviceBlock.contains("Imported dictionaries: 2 (active: 3)"))
+
+        assertEquals("Google Pixel 8", FeedbackReportBuilder.formatDeviceName("Google", "Google Pixel 8"))
+
+        val githubUrl = FeedbackReportBuilder.buildGitHubIssueUrl(sampleInfo)
+        assertTrue(githubUrl.startsWith("https://github.com/DFortto/ABdict/issues/new?title="))
+        assertFalse(githubUrl.contains("+"))
+        val decodedGitHub = URLDecoder.decode(githubUrl, StandardCharsets.UTF_8.name())
+        assertTrue(decodedGitHub.contains("[Bug / Feedback] v1.0.2: "))
+        assertTrue(decodedGitHub.contains("Google Pixel 8"))
+
+        val mailtoUrl = FeedbackReportBuilder.buildMailtoUriString(sampleInfo, "support@example.org")
+        assertTrue(mailtoUrl.startsWith("mailto:support%40example.org?subject="))
+        assertFalse(mailtoUrl.contains("+"))
+        val decodedMailto = URLDecoder.decode(mailtoUrl, StandardCharsets.UTF_8.name())
+        assertTrue(decodedMailto.contains("subject=[ABdict Bug Report] v1.0.2"))
+        assertTrue(decodedMailto.contains("Imported dictionaries: 2 (active: 3)"))
+    }
+
+    @Test
+    fun `Built-in Open English WordNet 2025 gzipped asset parses cleanly via streaming`() = runTest {
+        val assetFile = listOf(
+            File("src/main/assets/${DictionaryRepository.BUILTIN_DICTIONARY_ASSET_PATH}"),
+            File("app/src/main/assets/${DictionaryRepository.BUILTIN_DICTIONARY_ASSET_PATH}")
+        ).firstOrNull { it.isFile }
+        assertNotNull("Expected bundled Open English WordNet asset to exist", assetFile)
+        assertFalse(
+            "Asset must not end with .gz: AGP strips the extension and gunzips it when packaging",
+            DictionaryRepository.BUILTIN_DICTIONARY_ASSET_PATH.endsWith(".gz", ignoreCase = true)
+        )
+
+        val parser = TsvDictionaryParser()
+        assertTrue(parser.canParse("oewn_2025_en.tsv.gz"))
+
+        val source = DictionaryInputSource { FileInputStream(assetFile!!) }
+        val metadata = parser.parseMetadata("oewn_2025_en.tsv.gz", source)
+        assertEquals("oewn_2025_en", metadata.code)
+        assertEquals("Open English WordNet 2025", metadata.title)
+        assertEquals("en", metadata.sourceLanguage)
+        assertEquals("en", metadata.targetLanguage)
+        assertTrue((metadata.author ?: "").contains("CC BY 4.0"))
+        assertTrue((metadata.estimatedEntryCount ?: 0) > 100_000)
+
+        var count = 0
+        var algorithmDef: String? = null
+        var ephemeralIpa: String? = null
+        var ephemeralSyns: List<String> = emptyList()
+        var ableMultiLine = false
+
+        parser.parseEntries(source).collect { entry ->
+            count++
+            when {
+                entry.headword.equals("algorithm", ignoreCase = true) && entry.partOfSpeech == "noun" -> {
+                    algorithmDef = entry.definition
+                }
+                entry.headword.equals("ephemeral", ignoreCase = true) && entry.partOfSpeech == "adjective" -> {
+                    ephemeralIpa = entry.phonetic
+                    ephemeralSyns = entry.synonyms
+                }
+                entry.headword.equals("able", ignoreCase = true) && entry.partOfSpeech == "adjective" -> {
+                    ableMultiLine = entry.definition.contains("\n")
+                }
+            }
+        }
+
+        assertEquals(metadata.estimatedEntryCount, count)
+        assertNotNull(algorithmDef)
+        assertTrue(algorithmDef!!.contains("rule", ignoreCase = true))
+        assertNotNull(ephemeralIpa)
+        assertTrue(ephemeralSyns.any { it.equals("transient", ignoreCase = true) })
+        assertTrue("Expected multi-sense definition to unescape newlines", ableMultiLine)
     }
 }

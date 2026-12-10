@@ -12,7 +12,7 @@
     <img src="https://img.shields.io/badge/Android-API%2026%2B-3DDC84?logo=android&logoColor=white" alt="Android API 26+" />
     <img src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.2" />
     <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose Material 3" />
-    <img src="https://img.shields.io/badge/Version-1.0.1-orange" alt="Version 1.0.1" />
+    <img src="https://img.shields.io/badge/Version-1.0.3-orange" alt="Version 1.0.3" />
   </p>
 </div>
 
@@ -22,7 +22,7 @@
 
 **ABdict** turns dictionary lookups on Android into a frictionless, zero-distraction experience. Instead of switching apps, waiting for heavy screens to load, or dealing with network latency and ads, ABdict opens directly as a **translucent floating Material You Expressive card**—whether launched from your home screen or invoked straight from Android's universal text-selection menu (`ACTION_PROCESS_TEXT`) over any browser, e-reader, PDF viewer, or messaging app.
 
-Out of the box, ABdict ships with a clean public-domain **English Basic Dictionary** and lets you import massive offline dictionaries in **Babylon (`.bgl`)**, **Lingoes (`.ld2`)**, **StarDict (`.ifo` / `.dict.dz` / `.tar.bz2` / `.tbz2`)**, and **TSV (`.tsv` / `.tab`)** formats, indexed locally via **SQLite FTS5**.
+Out of the box, ABdict ships with the complete open-source **Open English WordNet 2025** (~135,900 English entries with IPA pronunciations, definitions, usage examples, and synonyms, indexed asynchronously on first launch via WorkManager) and lets you import massive offline dictionaries in **Babylon (`.bgl`)**, **Lingoes (`.ld2`)**, **StarDict (`.ifo` / `.dict.dz` / `.tar.bz2` / `.tbz2`)**, and **TSV (`.tsv` / `.tab` / `.tsv.gz`)** formats, indexed locally via **SQLite FTS5**.
 
 ---
 
@@ -45,7 +45,7 @@ Out of the box, ABdict ships with a clean public-domain **English Basic Dictiona
   - **Babylon (`.bgl`)**: GZIP payload streaming, metadata & legacy codepage decoding (`UTF-8`, `Windows-1252`, etc.), standard (`1`, `7`, `10`) and extended 32-bit (`11`) entry blocks, phonetics, and part-of-speech tags.
   - **Lingoes (`.ld2`)**: Disk-backed Zlib/Deflate streaming decompression, 10-byte offset index tables, cross-reference resolution, and `UTF-8` / `UTF-16LE` / `UTF-16BE` / `EUC-JP` decoding without loading whole archives into RAM.
   - **StarDict (`.tar.bz2`, `.tbz2`, `.ifo`, `.dict.dz`, `.stardict.zip`)**: Streaming `BZip2CompressorInputStream` + `TarArchiveInputStream` extraction to temporary cache storage with guaranteed `finally` cleanup.
-  - **Tab-Separated Values (`.tsv`, `.tab`)**: Lightweight plain-text glossary support with `#key=value` metadata headers.
+  - **Tab-Separated Values (`.tsv`, `.tab`, `.tsv.gz`)**: Lightweight plain-text and GZIP-compressed glossary streaming with `#key=value` metadata headers.
   - Background indexing via **WorkManager** in atomic **1,000-entry SQLite transactions** followed by FTS5 B-tree index optimization.
 - **Cross-Reference Navigation (`bword://`) & Material You HTML Renderer**
   - Custom Compose HTML/XML renderer that strips legacy hardcoded `<font color>` and inline CSS colors from older Babylon/Lingoes dictionaries, applying Material You colors and intercepting `bword://` / `entry://` links to look up clicked words right inside the pop-up.
@@ -119,6 +119,6 @@ app/build/outputs/apk/debug/app-debug.apk
 ## License & Author
 
 - **Author / Developer:** **DFortto**
-- **License:** Distributed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE) for the full license text.
+- **Application License:** Distributed under the **GNU General Public License v3.0 (GPLv3)**. See [LICENSE](LICENSE) for the full license text.
 - **Privacy Policy:** 100% offline with zero data collection — see [PRIVACY_POLICY.md](PRIVACY_POLICY.md).
-- **Bundled Starter Vocabulary:** The preloaded *English Basic Dictionary* consists exclusively of free, public-domain lexical definitions inspired by GCIDE / open lexical resources.
+- **Built-in English Dictionary Attribution:** Includes **Open English WordNet 2025** (`app/src/main/assets/default_dict/oewn_2025_en.tsvgz`, a GZIP-compressed TSV), created by the **Global WordNet Association** (derived from Princeton WordNet) and licensed under the **Creative Commons Attribution 4.0 International License ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))**. Source: [globalwordnet/english-wordnet](https://github.com/globalwordnet/english-wordnet).

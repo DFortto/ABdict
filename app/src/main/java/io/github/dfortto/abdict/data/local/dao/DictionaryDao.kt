@@ -35,6 +35,9 @@ interface DictionaryDao {
     @Query("SELECT * FROM dictionaries ORDER BY title ASC")
     fun observeDictionaries(): Flow<List<DictionaryEntity>>
 
+    @Query("SELECT * FROM dictionaries WHERE code = :code LIMIT 1")
+    suspend fun findDictionaryByCode(code: String): DictionaryEntity?
+
     @Query("SELECT COUNT(*) FROM dictionary_entries")
     suspend fun countAllEntries(): Long
 

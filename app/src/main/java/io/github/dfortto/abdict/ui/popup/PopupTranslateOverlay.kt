@@ -42,9 +42,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,6 +65,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AssistChip
@@ -74,7 +75,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -91,7 +91,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -139,7 +138,7 @@ private val SUPPORTED_DICTIONARY_MIME_TYPES = arrayOf(
 
 private const val DEFAULT_IMPORT_FILENAME = "dictionary.bgl"
 
-private val COMPACT_SEGMENT_PADDING = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+private val COMPACT_SEGMENT_PADDING = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -185,8 +184,15 @@ fun PopupTranslateOverlay(
 
     var visible by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
+    var showFeedbackDialog by remember { mutableStateOf(false) }
     var copiedFeedback by remember { mutableStateOf(false) }
-    var selectedResultIndex by remember(results, query) { mutableIntStateOf(0) }
+
+    LaunchedEffect(copiedFeedback) {
+        if (copiedFeedback) {
+            delay(2000L)
+            copiedFeedback = false
+        }
+    }
 
     // Caso o dispositivo não suporte desfoque de janela (API < 31 ou economia de bateria),
     // faz fallback automático para 100% opaco garantindo legibilidade total.
@@ -272,7 +278,7 @@ fun PopupTranslateOverlay(
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         AnimatedVisibility(
@@ -306,6 +312,7 @@ fun PopupTranslateOverlay(
                 modifier = Modifier
                     .widthIn(max = 540.dp)
                     .fillMaxWidth()
+                    .wrapContentHeight()
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -327,7 +334,10 @@ fun PopupTranslateOverlay(
                 )
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     PopupTopBar(
                         dynamicColorEnabled = dynamicColorEnabled,
@@ -338,11 +348,12 @@ fun PopupTranslateOverlay(
                         onToggleDynamicColor = onToggleDynamicColor,
                         onCardOpacityChange = onCardOpacityChange,
                         onImportDictionary = ::launchDictionaryFilePicker,
+                        onOpenFeedback = { showFeedbackDialog = true },
                         onOpenAbout = { showAboutDialog = true },
                         onClose = ::requestAnimatedDismiss
                     )
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         SegmentedButton(
@@ -410,22 +421,16 @@ fun PopupTranslateOverlay(
                         }
                     }
 
-                    if (importStatus.isImporting || importStatus.message != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        if (importStatus.isImporting) {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        }
-                        importStatus.message?.let { statusMsg ->
-                            Text(
-                                text = statusMsg,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(top = 4.dp)
-                            )
-                        }
+                    AnimatedVisibility(
+                        visible = importStatus.isImporting || importStatus.message != null
+                    ) {
+                        ImportStatusBanner(
+                            importStatus = importStatus,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     when (activeSection) {
                         PopupSection.SAVED_WORDS -> {
@@ -490,7 +495,7 @@ fun PopupTranslateOverlay(
                             )
 
                             if (dictionaries.size > 1) {
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(6.dp))
                                 LazyRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
@@ -519,7 +524,7 @@ fun PopupTranslateOverlay(
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
 
                             when {
                                 query.isBlank() -> {
@@ -539,10 +544,10 @@ fun PopupTranslateOverlay(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 28.dp),
+                                            .padding(vertical = 18.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        CircularProgressIndicator()
+                                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
                                     }
                                 }
 
@@ -551,36 +556,7 @@ fun PopupTranslateOverlay(
                                 }
 
                                 else -> {
-                                    val safeIndex = selectedResultIndex.coerceIn(0, results.lastIndex)
-                                    val activeEntry = results[safeIndex]
-
-                                    if (results.size > 1) {
-                                        LazyRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            contentPadding = PaddingValues(bottom = 10.dp)
-                                        ) {
-                                            itemsIndexed(
-                                                items = results,
-                                                key = { _, item -> item.id }
-                                            ) { index, item ->
-                                                FilterChip(
-                                                    selected = index == safeIndex,
-                                                    onClick = {
-                                                        selectedResultIndex = index
-                                                        copiedFeedback = false
-                                                    },
-                                                    shape = CircleShape,
-                                                    label = {
-                                                        Text(
-                                                            text = item.headword,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
+                                    val activeEntry = results.first()
 
                                     AnimatedContent(
                                         targetState = activeEntry,
@@ -607,7 +583,7 @@ fun PopupTranslateOverlay(
                                             isReadOnlySelection = isReadOnlySelection,
                                             copiedFeedback = copiedFeedback,
                                             onToggleSave = { onToggleSaveWord(entry) },
-                                            onBwordOrSynonymClick = { targetWord ->
+                                            onBwordClick = { targetWord ->
                                                 copiedFeedback = false
                                                 keyboardController?.hide()
                                                 focusManager.clearFocus()
@@ -632,7 +608,20 @@ fun PopupTranslateOverlay(
     }
 
     if (showAboutDialog) {
-        AbdictAboutDialog(onDismiss = { showAboutDialog = false })
+        AbdictAboutDialog(
+            onOpenFeedback = {
+                showAboutDialog = false
+                showFeedbackDialog = true
+            },
+            onDismiss = { showAboutDialog = false }
+        )
+    }
+
+    if (showFeedbackDialog) {
+        AbdictFeedbackDialog(
+            dictionaries = dictionaries,
+            onDismiss = { showFeedbackDialog = false }
+        )
     }
 }
 
@@ -646,6 +635,7 @@ private fun PopupTopBar(
     onToggleDynamicColor: () -> Unit,
     onCardOpacityChange: (Float) -> Unit,
     onImportDictionary: () -> Unit,
+    onOpenFeedback: () -> Unit,
     onOpenAbout: () -> Unit,
     onClose: () -> Unit
 ) {
@@ -658,12 +648,12 @@ private fun PopupTopBar(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.weight(1f)
         ) {
             ABdictLogoIcon(
-                size = 34.dp,
-                cornerRadius = 11.dp
+                size = 30.dp,
+                cornerRadius = 9.dp
             )
             Text(
                 text = stringResource(R.string.app_name),
@@ -679,7 +669,7 @@ private fun PopupTopBar(
             Box {
                 IconButton(
                     onClick = { menuExpanded = true },
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
@@ -796,6 +786,17 @@ private fun PopupTopBar(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
                     DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_report_bug_feedback)) },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Outlined.BugReport, contentDescription = null)
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onOpenFeedback()
+                        }
+                    )
+
+                    DropdownMenuItem(
                         text = { Text(stringResource(R.string.menu_about)) },
                         leadingIcon = {
                             Icon(imageVector = Icons.Outlined.Info, contentDescription = null)
@@ -810,13 +811,77 @@ private fun PopupTopBar(
 
             IconButton(
                 onClick = onClose,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(34.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = stringResource(R.string.cd_close_popup),
                     modifier = Modifier.size(20.dp)
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImportStatusBanner(
+    importStatus: ImportUiStatus,
+    modifier: Modifier = Modifier
+) {
+    val progressFraction = importStatus.progressFraction
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        ),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AutoStories,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = importStatus.message
+                        ?: stringResource(R.string.builtin_dict_indexing_start),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (importStatus.isImporting && progressFraction != null) {
+                    Text(
+                        text = "${(progressFraction * 100f).roundToInt()}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            if (importStatus.isImporting) {
+                Spacer(modifier = Modifier.height(6.dp))
+                if (progressFraction != null) {
+                    LinearProgressIndicator(
+                        progress = { progressFraction },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
             }
         }
     }
@@ -895,14 +960,20 @@ private fun PopupEntryDetails(
     isReadOnlySelection: Boolean,
     copiedFeedback: Boolean,
     onToggleSave: () -> Unit,
-    onBwordOrSynonymClick: (String) -> Unit,
+    onBwordClick: (String) -> Unit,
     onCopyClick: () -> Unit,
     onReplaceClick: () -> Unit
 ) {
-    Column {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .wrapContentHeight()
+    ) {
         Column(
             modifier = Modifier
-                .heightIn(max = 330.dp)
+                .fillMaxWidth()
+                .wrapContentHeight()
+                .heightIn(max = 280.dp)
                 .verticalScroll(rememberScrollState())
         ) {
             Row(
@@ -911,13 +982,13 @@ private fun PopupEntryDetails(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.Center,
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
                         text = entry.headword,
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                     entry.phonetic?.takeIf { it.isNotBlank() }?.let { phonetic ->
@@ -928,43 +999,73 @@ private fun PopupEntryDetails(
                         ) {
                             Text(
                                 text = phonetic,
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
                     }
                 }
 
-                IconButton(onClick = onToggleSave) {
-                    Icon(
-                        imageVector = if (isSaved) Icons.Filled.Star else Icons.Outlined.StarOutline,
-                        contentDescription = stringResource(
-                            if (isSaved) R.string.cd_remove_saved_word else R.string.cd_save_word
-                        ),
-                        tint = if (isSaved) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.padding(start = 4.dp)
+                ) {
+                    IconButton(
+                        onClick = onCopyClick,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (copiedFeedback) Icons.Default.Check else Icons.Default.ContentCopy,
+                            contentDescription = stringResource(
+                                if (copiedFeedback) R.string.popup_copied_feedback else R.string.popup_copy_definition
+                            ),
+                            tint = if (copiedFeedback) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onToggleSave,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isSaved) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                            contentDescription = stringResource(
+                                if (isSaved) R.string.cd_remove_saved_word else R.string.cd_save_word
+                            ),
+                            tint = if (isSaved) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
             }
 
+            Spacer(modifier = Modifier.height(2.dp))
+
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 entry.partOfSpeech?.takeIf { it.isNotBlank() }?.let { pos ->
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
                     ) {
                         Text(
                             text = pos,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }
                 }
@@ -977,7 +1078,7 @@ private fun PopupEntryDetails(
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             val htmlBody = entry.definitionHtml?.takeIf { it.isNotBlank() }
             val highlightBg = MaterialTheme.colorScheme.primaryContainer
@@ -987,8 +1088,8 @@ private fun PopupEntryDetails(
                 htmlBody != null -> {
                     BabylonHtmlText(
                         html = htmlBody,
-                        onBwordClick = onBwordOrSynonymClick,
-                        style = MaterialTheme.typography.bodyLarge,
+                        onBwordClick = onBwordClick,
+                        style = MaterialTheme.typography.bodyMedium,
                         textColor = MaterialTheme.colorScheme.onSurface,
                         linkColor = MaterialTheme.colorScheme.primary
                     )
@@ -1001,7 +1102,7 @@ private fun PopupEntryDetails(
                             highlightBackground = highlightBg,
                             highlightForeground = highlightFg
                         ),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -1009,113 +1110,59 @@ private fun PopupEntryDetails(
                 else -> {
                     Text(
                         text = entry.definition,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
 
             entry.examples?.takeIf { it.isNotBlank() }?.let { examples ->
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Surface(
-                    shape = MaterialTheme.shapes.medium,
+                    shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = "“$examples”",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         fontStyle = FontStyle.Italic,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(12.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                     )
-                }
-            }
-
-            entry.synonyms?.takeIf { it.isNotBlank() }?.let { synonymsRaw ->
-                Spacer(modifier = Modifier.height(12.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    synonymsRaw
-                        .split(',')
-                        .map { it.trim() }
-                        .filter { it.isNotEmpty() }
-                        .forEach { syn ->
-                            AssistChip(
-                                onClick = { onBwordOrSynonymClick(syn) },
-                                shape = CircleShape,
-                                colors = AssistChipDefaults.assistChipColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                ),
-                                label = {
-                                    Text(
-                                        text = syn,
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                }
-                            )
-                        }
                 }
             }
 
             entry.etymology?.takeIf { it.isNotBlank() }?.let { etym ->
                 HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 10.dp),
+                    modifier = Modifier.padding(vertical = 6.dp),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                 )
                 Text(
                     text = stringResource(R.string.etymology_prefix, etym),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            FilledTonalButton(
-                onClick = onCopyClick,
-                modifier = Modifier.weight(1f)
+        if (!isReadOnlySelection) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Button(
+                onClick = onReplaceClick,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
-                    imageVector = if (copiedFeedback) Icons.Default.Check else Icons.Default.ContentCopy,
+                    imageVector = Icons.Default.FindReplace,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = stringResource(
-                        if (copiedFeedback) R.string.popup_copied_feedback else R.string.popup_copy_definition
-                    ),
+                    text = stringResource(R.string.popup_replace_text, entry.headword),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            }
-
-            if (!isReadOnlySelection) {
-                Button(
-                    onClick = onReplaceClick,
-                    modifier = Modifier.weight(1.2f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.FindReplace,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.popup_replace_text, entry.headword),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
         }
     }

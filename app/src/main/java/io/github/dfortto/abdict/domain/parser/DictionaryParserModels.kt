@@ -14,7 +14,7 @@ enum class DictionaryFormat(
     STARDICT("stardict", "StarDict (.ifo/.tar.bz2)", setOf("ifo", "dict", "dz", "tbz2")),
     DSL("dsl", "ABBYY Lingvo DSL (.dsl)", setOf("dsl")),
     JSONL("jsonl", "JSON Lines (.jsonl)", setOf("jsonl", "ndjson")),
-    TSV("tsv", "Tab-Separated Values (.tsv/.tab)", setOf("tsv", "tab")),
+    TSV("tsv", "Tab-Separated Values (.tsv/.tab/.tsv.gz)", setOf("tsv", "tab")),
     MDICT("mdict", "MDict (.mdx)", setOf("mdx")),
     CUSTOM("custom", "Formato Personalizado", emptySet());
 
@@ -23,6 +23,9 @@ enum class DictionaryFormat(
             val lower = fileName.lowercase()
             if (lower.endsWith(".tar.bz2") || lower.endsWith(".tbz2")) {
                 return STARDICT
+            }
+            if (lower.endsWith(".tsv.gz") || lower.endsWith(".tab.gz")) {
+                return TSV
             }
             val ext = lower.substringAfterLast('.', missingDelimiterValue = "")
             if (ext.isEmpty()) return null

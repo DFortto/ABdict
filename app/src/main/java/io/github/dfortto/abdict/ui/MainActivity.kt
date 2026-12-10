@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
         )
 
         setupCrossWindowBlurTracking()
+        viewModel.ensureBuiltInDictionarySeeded(applicationContext)
 
         if (savedInstanceState == null) {
             processIncomingIntent(intent)
@@ -127,6 +128,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        viewModel.ensureBuiltInDictionarySeeded(applicationContext)
         processIncomingIntent(intent)
     }
 

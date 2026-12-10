@@ -1,1 +1,1 @@
-Dicionário pop-up offline, sem anúncios e Material You (.bgl, .ld2, StarDict).
+Dicionário pop-up offline Material You (.bgl, .ld2, StarDict, FTS5).
