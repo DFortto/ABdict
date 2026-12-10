@@ -48,6 +48,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -81,7 +82,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -100,6 +100,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -186,11 +187,28 @@ fun PopupTranslateOverlay(
     var showAboutDialog by remember { mutableStateOf(false) }
     var showFeedbackDialog by remember { mutableStateOf(false) }
     var copiedFeedback by remember { mutableStateOf(false) }
+    var isInlineSearchVisible by remember { mutableStateOf(query.isBlank()) }
 
     LaunchedEffect(copiedFeedback) {
         if (copiedFeedback) {
             delay(2000L)
             copiedFeedback = false
+        }
+    }
+
+    LaunchedEffect(autoFocusSearchToken) {
+        if (autoFocusSearchToken > 0L) {
+            isInlineSearchVisible = true
+        }
+    }
+
+    LaunchedEffect(isInlineSearchVisible, activeSection) {
+        if (isInlineSearchVisible && activeSection == PopupSection.SEARCH) {
+            delay(90L)
+            runCatching {
+                focusRequester.requestFocus()
+                keyboardController?.show()
+            }
         }
     }
 
@@ -225,16 +243,6 @@ fun PopupTranslateOverlay(
         visible = true
     }
 
-    LaunchedEffect(autoFocusSearchToken, activeSection) {
-        if (autoFocusSearchToken > 0L && activeSection == PopupSection.SEARCH) {
-            delay(100L)
-            runCatching {
-                focusRequester.requestFocus()
-                keyboardController?.show()
-            }
-        }
-    }
-
     LaunchedEffect(importStatus.isImporting, importStatus.message) {
         if (!importStatus.isImporting && importStatus.message != null) {
             delay(3500L)
@@ -253,10 +261,14 @@ fun PopupTranslateOverlay(
     }
 
     BackHandler {
-        if (activeSection != PopupSection.SEARCH) {
-            onSelectSection(PopupSection.SEARCH)
-        } else {
-            requestAnimatedDismiss()
+        when {
+            activeSection != PopupSection.SEARCH -> onSelectSection(PopupSection.SEARCH)
+            isInlineSearchVisible && query.isNotBlank() -> {
+                isInlineSearchVisible = false
+                keyboardController?.hide()
+                focusManager.clearFocus()
+            }
+            else -> requestAnimatedDismiss()
         }
     }
 
@@ -337,14 +349,24 @@ fun PopupTranslateOverlay(
                     modifier = Modifier
                         .fillMaxWidth()
                         .wrapContentHeight()
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     PopupTopBar(
                         dynamicColorEnabled = dynamicColorEnabled,
                         cardOpacity = cardOpacity,
                         isWindowBlurSupported = isWindowBlurSupported,
-                        onOpenSavedWords = { onSelectSection(PopupSection.SAVED_WORDS) },
-                        onOpenDictionaries = { onSelectSection(PopupSection.DICTIONARIES) },
+                        onOpenSavedWords = {
+                            isInlineSearchVisible = false
+                            keyboardController?.hide()
+                            focusManager.clearFocus()
+                            onSelectSection(PopupSection.SAVED_WORDS)
+                        },
+                        onOpenDictionaries = {
+                            isInlineSearchVisible = false
+                            keyboardController?.hide()
+                            focusManager.clearFocus()
+                            onSelectSection(PopupSection.DICTIONARIES)
+                        },
                         onToggleDynamicColor = onToggleDynamicColor,
                         onCardOpacityChange = onCardOpacityChange,
                         onImportDictionary = ::launchDictionaryFilePicker,
@@ -358,24 +380,35 @@ fun PopupTranslateOverlay(
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         SegmentedButton(
                             selected = activeSection == PopupSection.SEARCH,
-                            onClick = { onSelectSection(PopupSection.SEARCH) },
+                            onClick = {
+                                if (activeSection != PopupSection.SEARCH) {
+                                    isInlineSearchVisible = query.isBlank()
+                                    onSelectSection(PopupSection.SEARCH)
+                                } else {
+                                    val nextVisible = !isInlineSearchVisible
+                                    isInlineSearchVisible = nextVisible
+                                    if (!nextVisible) {
+                                        keyboardController?.hide()
+                                        focusManager.clearFocus()
+                                    }
+                                }
+                            },
                             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3),
                             contentPadding = COMPACT_SEGMENT_PADDING,
                             icon = {},
-                            modifier = Modifier.weight(0.82f)
+                            modifier = Modifier.weight(0.42f)
                         ) {
-                            Text(
-                                text = stringResource(R.string.nav_search),
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = stringResource(R.string.nav_search),
+                                modifier = Modifier.size(18.dp)
                             )
                         }
 
                         SegmentedButton(
                             selected = activeSection == PopupSection.SAVED_WORDS,
                             onClick = {
+                                isInlineSearchVisible = false
                                 keyboardController?.hide()
                                 focusManager.clearFocus()
                                 onSelectSection(PopupSection.SAVED_WORDS)
@@ -383,7 +416,7 @@ fun PopupTranslateOverlay(
                             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3),
                             contentPadding = COMPACT_SEGMENT_PADDING,
                             icon = {},
-                            modifier = Modifier.weight(1.28f)
+                            modifier = Modifier.weight(1.48f)
                         ) {
                             val savedLabel = if (totalSavedCount > 0) {
                                 stringResource(R.string.nav_saved_words_with_count, totalSavedCount)
@@ -402,6 +435,7 @@ fun PopupTranslateOverlay(
                         SegmentedButton(
                             selected = activeSection == PopupSection.DICTIONARIES,
                             onClick = {
+                                isInlineSearchVisible = false
                                 keyboardController?.hide()
                                 focusManager.clearFocus()
                                 onSelectSection(PopupSection.DICTIONARIES)
@@ -409,7 +443,7 @@ fun PopupTranslateOverlay(
                             shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3),
                             contentPadding = COMPACT_SEGMENT_PADDING,
                             icon = {},
-                            modifier = Modifier.weight(0.95f)
+                            modifier = Modifier.weight(1.10f)
                         ) {
                             Text(
                                 text = stringResource(R.string.nav_dictionaries),
@@ -430,7 +464,7 @@ fun PopupTranslateOverlay(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
                     when (activeSection) {
                         PopupSection.SAVED_WORDS -> {
@@ -439,7 +473,10 @@ fun PopupTranslateOverlay(
                                 savedWords = savedWords,
                                 totalSavedCount = totalSavedCount,
                                 onFilterQueryChange = onSavedWordsFilterChange,
-                                onReopenWord = onReopenSavedWord,
+                                onReopenWord = { savedWord ->
+                                    isInlineSearchVisible = false
+                                    onReopenSavedWord(savedWord)
+                                },
                                 onRemoveWord = onRemoveSavedWord
                             )
                         }
@@ -454,50 +491,39 @@ fun PopupTranslateOverlay(
                         }
 
                         PopupSection.SEARCH -> {
-                            OutlinedTextField(
-                                value = query,
-                                onValueChange = { newText ->
-                                    copiedFeedback = false
-                                    onQueryChange(newText)
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .focusRequester(focusRequester),
-                                placeholder = {
-                                    Text(
-                                        text = stringResource(R.string.search_placeholder),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(imageVector = Icons.Default.Search, contentDescription = null)
-                                },
-                                trailingIcon = {
-                                    if (query.isNotEmpty()) {
-                                        IconButton(onClick = { onQueryChange("") }) {
-                                            Icon(
-                                                imageVector = Icons.Default.Clear,
-                                                contentDescription = stringResource(R.string.cd_clear_search)
-                                            )
-                                        }
-                                    }
-                                },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = KeyboardActions(
-                                    onSearch = {
+                            AnimatedVisibility(visible = isInlineSearchVisible) {
+                                CompactInlineSearchField(
+                                    query = query,
+                                    focusRequester = focusRequester,
+                                    onQueryChange = { newText ->
+                                        copiedFeedback = false
+                                        onQueryChange(newText)
+                                    },
+                                    onSubmitSearch = {
                                         keyboardController?.hide()
                                         focusManager.clearFocus()
-                                    }
-                                ),
-                                shape = CircleShape
-                            )
+                                        if (query.isNotBlank()) {
+                                            isInlineSearchVisible = false
+                                        }
+                                    },
+                                    onClearOrClose = {
+                                        if (query.isNotEmpty()) {
+                                            copiedFeedback = false
+                                            onQueryChange("")
+                                        } else {
+                                            isInlineSearchVisible = false
+                                            keyboardController?.hide()
+                                            focusManager.clearFocus()
+                                        }
+                                    },
+                                    modifier = Modifier.padding(bottom = 6.dp)
+                                )
+                            }
 
                             if (dictionaries.size > 1) {
-                                Spacer(modifier = Modifier.height(6.dp))
                                 LazyRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    contentPadding = PaddingValues(bottom = 6.dp)
                                 ) {
                                     item {
                                         FilterChip(
@@ -524,14 +550,13 @@ fun PopupTranslateOverlay(
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(8.dp))
-
                             when {
                                 query.isBlank() -> {
                                     QuickSuggestionsSection(
                                         suggestions = results,
                                         savedWordKeys = savedWordKeys,
                                         onSelectSuggestion = { word ->
+                                            isInlineSearchVisible = false
                                             keyboardController?.hide()
                                             focusManager.clearFocus()
                                             onSelectTermImmediate(word)
@@ -544,10 +569,10 @@ fun PopupTranslateOverlay(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 18.dp),
+                                            .padding(vertical = 14.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                                        CircularProgressIndicator(modifier = Modifier.size(26.dp))
                                     }
                                 }
 
@@ -585,6 +610,7 @@ fun PopupTranslateOverlay(
                                             onToggleSave = { onToggleSaveWord(entry) },
                                             onBwordClick = { targetWord ->
                                                 copiedFeedback = false
+                                                isInlineSearchVisible = false
                                                 keyboardController?.hide()
                                                 focusManager.clearFocus()
                                                 onSelectTermImmediate(targetWord)
@@ -952,6 +978,82 @@ private fun QuickSuggestionsSection(
     }
 }
 
+@Composable
+private fun CompactInlineSearchField(
+    query: String,
+    focusRequester: FocusRequester,
+    onQueryChange: (String) -> Unit,
+    onSubmitSearch: () -> Unit,
+    onClearOrClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(40.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 12.dp, end = 6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier.weight(1f)
+            ) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.search_placeholder),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSubmitSearch() }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
+                )
+            }
+            IconButton(
+                onClick = onClearOrClose,
+                modifier = Modifier.size(28.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Clear,
+                    contentDescription = stringResource(R.string.cd_clear_search),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PopupEntryDetails(
@@ -973,7 +1075,7 @@ private fun PopupEntryDetails(
             modifier = Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
-                .heightIn(max = 280.dp)
+                .heightIn(max = 260.dp)
                 .verticalScroll(rememberScrollState())
         ) {
             Row(
@@ -1014,7 +1116,7 @@ private fun PopupEntryDetails(
                 ) {
                     IconButton(
                         onClick = onCopyClick,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
                             imageVector = if (copiedFeedback) Icons.Default.Check else Icons.Default.ContentCopy,
@@ -1026,13 +1128,13 @@ private fun PopupEntryDetails(
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
 
                     IconButton(
                         onClick = onToggleSave,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
                             imageVector = if (isSaved) Icons.Filled.Star else Icons.Outlined.StarOutline,
@@ -1044,7 +1146,7 @@ private fun PopupEntryDetails(
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -1078,7 +1180,7 @@ private fun PopupEntryDetails(
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             val htmlBody = entry.definitionHtml?.takeIf { it.isNotBlank() }
             val highlightBg = MaterialTheme.colorScheme.primaryContainer
@@ -1117,7 +1219,7 @@ private fun PopupEntryDetails(
             }
 
             entry.examples?.takeIf { it.isNotBlank() }?.let { examples ->
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Surface(
                     shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1128,7 +1230,7 @@ private fun PopupEntryDetails(
                         style = MaterialTheme.typography.bodySmall,
                         fontStyle = FontStyle.Italic,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     )
                 }
             }
@@ -1147,7 +1249,7 @@ private fun PopupEntryDetails(
         }
 
         if (!isReadOnlySelection) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Button(
                 onClick = onReplaceClick,
                 modifier = Modifier.fillMaxWidth()
