@@ -84,6 +84,12 @@ android {
     androidResources {
         noCompress += "tsvgz"
     }
+
+    // Conformidade F-Droid: remove o bloco proprietário DependencyInfoBlock do Google Play no APK/AAB.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
 }
 
 room3 {

@@ -1,0 +1,5 @@
+- Bundled Open English WordNet 2025 (135,909 English entries with IPA and usage examples, CC BY 4.0) indexed asynchronously via WorkManager and SQLite FTS5.
+- Resilient streaming TSV/GZIP importer with automatic partial-import cleanup.
+- Compact floating pop-up UI with header copy button next to favorites.
+- Added 100% offline Bug Report / Feedback dialog with zero network permissions.
+- Disabled proprietary Google Play DependencyInfoBlock for reproducible F-Droid builds.

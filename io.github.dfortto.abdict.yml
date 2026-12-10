@@ -1,0 +1,34 @@
+Categories:
+  - Reading
+  - Science & Education
+License: GPL-3.0-only
+AuthorName: DFortto
+SourceCode: https://github.com/DFortto/ABdict
+IssueTracker: https://github.com/DFortto/ABdict/issues
+Summary: Lightweight, open-source offline pop-up dictionary
+Description: |-
+  ABdict is an instant, lightweight, and completely ad-free offline pop-up dictionary for Android.
+  It opens as a translucent floating Material You card over any app when invoked from Android's text selection menu (ACTION_PROCESS_TEXT).
+
+  Features:
+  * 100% offline with zero network permissions.
+  * Built-in Open English WordNet 2025 dictionary (135,909 entries, CC BY 4.0).
+  * Import offline dictionaries (Babylon .bgl, Lingoes .ld2, StarDict, .tsv).
+  * Ultra-fast SQLite FTS5 local search.
+  * Saved words (Favorites) and customizable window opacity.
+
+RepoType: git
+Repo: https://github.com/DFortto/ABdict.git
+
+Builds:
+  - versionName: 1.0.3
+    versionCode: 4
+    commit: v1.0.3
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.3
+CurrentVersionCode: 4

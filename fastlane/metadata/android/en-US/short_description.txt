@@ -1,1 +1,1 @@
-Instant offline Material You pop-up dictionary (.bgl, .ld2, StarDict, FTS5).
+Instant, ad-free offline pop-up dictionary
