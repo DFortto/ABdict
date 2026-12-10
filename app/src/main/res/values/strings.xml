@@ -46,6 +46,10 @@
     <!-- Entry Details & Actions -->
     <string name="cd_save_word">Save word to favorites</string>
     <string name="cd_remove_saved_word">Remove word from favorites</string>
+    <string name="cd_pronounce_word">Pronounce word</string>
+    <string name="tts_initializing">Initializing voice…</string>
+    <string name="tts_not_available">TTS not available</string>
+    <string name="tts_language_unavailable">Voice language not available on this device</string>
     <string name="etymology_prefix">Etymology: %1$s</string>
     <string name="popup_copy_definition">Copy</string>
     <string name="popup_copied_feedback">Copied</string>

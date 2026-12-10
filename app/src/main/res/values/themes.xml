@@ -2,10 +2,12 @@
 <resources>
     <style name="Theme.DictApp" parent="android:Theme.Material.Light.NoActionBar" />
 
-    <!-- Tema transparente flutuante para a PopupTranslateActivity (ACTION_PROCESS_TEXT) -->
-    <style name="Theme.DictApp.PopupTranslate" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- Janela overlay transparente de tela cheia controlada pelo Compose (cantos arredondados de 24dp sem tremor) -->
+    <style name="Theme.ABdict.Dialog" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowIsFloating">false</item>
         <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
         <item name="android:colorBackgroundCacheHint">@null</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>

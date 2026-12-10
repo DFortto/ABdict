@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dfortto.abdict.R
 import io.github.dfortto.abdict.data.local.entity.DictionaryEntity
@@ -45,9 +46,12 @@ fun DictionariesManageSection(
     dictionaries: List<DictionaryEntity>,
     isImporting: Boolean,
     onImportDictionaryClick: () -> Unit,
-    onDeleteDictionary: (Long) -> Unit
+    onDeleteDictionary: (Long) -> Unit,
+    maxListHeight: Dp = 290.dp,
+    fillAvailableHeight: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Button(
             onClick = onImportDictionaryClick,
             enabled = !isImporting,
@@ -102,12 +106,19 @@ fun DictionariesManageSection(
                 )
             }
         } else {
+            val listModifier = if (fillAvailableHeight) {
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxListHeight)
+            }
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 4.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 290.dp)
+                modifier = listModifier
             ) {
                 items(dictionaries, key = { it.id }) { dict ->
                     OutlinedCard(

@@ -12,7 +12,7 @@
     <img src="https://img.shields.io/badge/Android-API%2026%2B-3DDC84?logo=android&logoColor=white" alt="Android API 26+" />
     <img src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.2" />
     <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose Material 3" />
-    <img src="https://img.shields.io/badge/Version-1.0.3-orange" alt="Version 1.0.3" />
+    <img src="https://img.shields.io/badge/Version-1.0.4-orange" alt="Version 1.0.4" />
   </p>
 </div>
 
@@ -28,10 +28,11 @@ Out of the box, ABdict ships with the complete open-source **Open English WordNe
 
 ## Key Features
 
-- **Instant Floating Pop-up Window & Frosted Blur**
-  - Opens directly as a floating card over your current screen—auto-focusing the search bar with the keyboard ready when launched from the app icon, or immediately displaying the definition when triggered from selected text.
-  - Quick opacity slider (`75%`–`100%`, default `90%`) in the top menu (`⋮`), paired with real-time cross-window background blur (`Window.setBackgroundBlurRadius`) on Android 12+ (`API 31+`) and automatic `100%` opaque fallback when blur is unsupported or disabled by Battery Saver.
-  - Dismiss effortlessly by tapping outside the floating card or pressing Back.
+- **Instant Floating Pop-up Window (Phone, Tablet & Samsung DeX Ready)**
+  - Opens instantaneously as a high-contrast opaque Material You card (`24dp` rounded corners, zero jitter) over a `45%` dim backdrop on phones and full-screen tablets (`320dp–460dp` responsive width, equal-width top tabs `[ 🔍 ]`, `Saved Words`, `Dictionaries`).
+  - Automatically adapts to **Samsung DeX (New & Classic)** and freeform/multi-window modes by filling the compact `420dp × 320dp` resizable desktop window cleanly without outer gray borders.
+- **Native Offline Audio Pronunciation (Android TTS)**
+  - Pronounce any looked-up word with a single tap on the compact speaker button (`🔊`) right next to Copy and Favorites, powered by lazily initialized Android `TextToSpeech` with automatic dictionary language selection and zero extra permissions.
 - **Universal Android Text Selection (`ACTION_PROCESS_TEXT`)**
   - Select any word or short phrase in any Android app and tap **"Define in ABdict"** from the floating context menu.
   - Supports instant in-place word replacement when invoked from editable text fields.
@@ -83,8 +84,9 @@ app/src/main/java/io/github/dfortto/abdict/
 ├── security/         # AppIntegrityChecker (install-source & optional SHA-256 signature check)
 └── ui/
     ├── components/   # ABdictLogoIcon (Canvas), BabylonHtmlRenderer (bword://), FTS highlighter
-    ├── popup/        # Unified PopupTranslateOverlay, SavedWords, Dictionaries & About dialog
-    └── theme/        # Material You Dynamic Color & Expressive typography/shapes
+    ├── popup/        # Unified PopupTranslateOverlay, SavedWords, Dictionaries, Feedback & About dialogs
+    ├── theme/        # Material You Dynamic Color & Expressive typography/shapes
+    └── tts/          # Native Android TextToSpeech manager with automatic locale resolution
 ```
 
 ---

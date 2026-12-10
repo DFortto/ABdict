@@ -46,6 +46,10 @@
     <!-- Detalhes do Verbete e Ações -->
     <string name="cd_save_word">Salvar palavra nos favoritos</string>
     <string name="cd_remove_saved_word">Remover palavra dos favoritos</string>
+    <string name="cd_pronounce_word">Pronunciar palavra</string>
+    <string name="tts_initializing">Inicializando voz…</string>
+    <string name="tts_not_available">TTS indisponível neste aparelho</string>
+    <string name="tts_language_unavailable">Idioma de voz indisponível neste aparelho</string>
     <string name="etymology_prefix">Etimologia: %1$s</string>
     <string name="popup_copy_definition">Copiar</string>
     <string name="popup_copied_feedback">Copiado</string>

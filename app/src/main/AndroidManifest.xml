@@ -7,6 +7,13 @@
         android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" />
 
+    <!-- Declaração de visibilidade do serviço nativo de Text-to-Speech (Android 11+, sem permissões extras) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".DictionaryApplication"
         android:allowBackup="true"
@@ -19,11 +26,20 @@
 
         <activity
             android:name=".ui.MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:exported="true"
             android:label="@string/app_name"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.DictApp.PopupTranslate"
+            android:resizeableActivity="true"
+            android:theme="@style/Theme.ABdict.Dialog"
             android:windowSoftInputMode="adjustResize">
+            <layout
+                android:defaultHeight="320dp"
+                android:defaultWidth="420dp"
+                android:gravity="center"
+                android:minHeight="220dp"
+                android:minWidth="300dp" />
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

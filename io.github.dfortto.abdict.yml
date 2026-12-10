@@ -13,9 +13,10 @@ Description: |-
   Features:
   * 100% offline with zero network permissions.
   * Built-in Open English WordNet 2025 dictionary (135,909 entries, CC BY 4.0).
+  * Native offline audio pronunciation via Android Text-to-Speech.
   * Import offline dictionaries (Babylon .bgl, Lingoes .ld2, StarDict, .tsv).
   * Ultra-fast SQLite FTS5 local search.
-  * Saved words (Favorites) and customizable window opacity.
+  * Saved words (Favorites), tablet responsiveness, and Samsung DeX / freeform window support.
 
 RepoType: git
 Repo: https://github.com/DFortto/ABdict.git
@@ -28,7 +29,14 @@ Builds:
     gradle:
       - yes
 
+  - versionName: 1.0.4
+    versionCode: 5
+    commit: v1.0.4
+    subdir: app
+    gradle:
+      - yes
+
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.0.3
-CurrentVersionCode: 4
+CurrentVersion: 1.0.4
+CurrentVersionCode: 5

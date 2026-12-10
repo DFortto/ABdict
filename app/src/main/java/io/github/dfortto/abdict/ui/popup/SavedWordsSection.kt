@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.dfortto.abdict.R
 import io.github.dfortto.abdict.data.local.entity.SavedWordEntity
@@ -53,9 +54,12 @@ fun SavedWordsSection(
     totalSavedCount: Int,
     onFilterQueryChange: (String) -> Unit,
     onReopenWord: (SavedWordEntity) -> Unit,
-    onRemoveWord: (Long) -> Unit
+    onRemoveWord: (Long) -> Unit,
+    maxListHeight: Dp = 330.dp,
+    fillAvailableHeight: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         if (totalSavedCount > 0 || filterQuery.isNotEmpty()) {
             OutlinedTextField(
                 value = filterQuery,
@@ -139,12 +143,19 @@ fun SavedWordsSection(
             }
 
             else -> {
+                val listModifier = if (fillAvailableHeight) {
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                } else {
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = maxListHeight)
+                }
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 4.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 330.dp)
+                    modifier = listModifier
                 ) {
                     items(savedWords, key = { it.id }) { item ->
                         SavedWordItemCard(

@@ -6,23 +6,28 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.dfortto.abdict.R
 import io.github.dfortto.abdict.data.local.model.DictionarySearchResult
 import io.github.dfortto.abdict.ui.popup.PopupTranslateOverlay
 import io.github.dfortto.abdict.ui.theme.DictExpressiveTheme
-import java.util.function.Consumer
+import io.github.dfortto.abdict.ui.tts.AndroidTtsManager
+import io.github.dfortto.abdict.ui.tts.TtsSpeakResult
 
 class MainActivity : ComponentActivity() {
 
@@ -30,19 +35,20 @@ class MainActivity : ComponentActivity() {
         DictionaryViewModel.Factory
     }
 
-    private var crossWindowBlurListener: Consumer<Boolean>? = null
+    // Inicializado sob demanda (lazy) somente quando o usuário toca no ícone de pronúncia.
+    private var ttsManager: AndroidTtsManager? = null
+
+    // Estado reativo que identifica Samsung DeX (Novo/Clássico) ou janelas freeform/multi-janela.
+    private var isDesktopOrFreeform by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         disableWindowTransitionAnimations()
         super.onCreate(savedInstanceState)
 
-        window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
-        )
-
-        setupCrossWindowBlurTracking()
+        isDesktopOrFreeform = detectDesktopOrFreeformMode(this)
+        configureFullscreenOverlayWindow()
+        // O fundo do card é sempre 100% opaco e o escurecimento de 45% é desenhado pelo Compose.
+        viewModel.onWindowBlurSupportChanged(false)
         viewModel.ensureBuiltInDictionarySeeded(applicationContext)
 
         if (savedInstanceState == null) {
@@ -51,15 +57,13 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val activeSection by viewModel.activeSection.collectAsStateWithLifecycle()
-            val query by viewModel.searchQuery.collectAsStateWithLifecycle()
+            val searchUiState by viewModel.searchUiState.collectAsStateWithLifecycle()
             val savedWordsFilter by viewModel.savedWordsFilter.collectAsStateWithLifecycle()
             val dictionaries by viewModel.dictionaries.collectAsStateWithLifecycle()
             val selectedDictionaryId by viewModel.selectedDictionaryId.collectAsStateWithLifecycle()
-            val results by viewModel.searchResults.collectAsStateWithLifecycle()
             val allSavedWords by viewModel.allSavedWords.collectAsStateWithLifecycle()
             val filteredSavedWords by viewModel.filteredSavedWords.collectAsStateWithLifecycle()
             val savedWordKeys by viewModel.savedWordKeys.collectAsStateWithLifecycle()
-            val isSearching by viewModel.isSearching.collectAsStateWithLifecycle()
             val isReadOnlySelection by viewModel.isReadOnlySelection.collectAsStateWithLifecycle()
             val dynamicColorEnabled by viewModel.dynamicColorEnabled.collectAsStateWithLifecycle()
             val cardOpacity by viewModel.cardOpacity.collectAsStateWithLifecycle()
@@ -67,29 +71,23 @@ class MainActivity : ComponentActivity() {
             val autoFocusSearchToken by viewModel.autoFocusSearchToken.collectAsStateWithLifecycle()
             val importStatus by viewModel.importStatus.collectAsStateWithLifecycle()
 
-            LaunchedEffect(cardOpacity, isWindowBlurSupported) {
-                applyWindowBackgroundBlur(
-                    opacity = cardOpacity,
-                    blurSupported = isWindowBlurSupported
-                )
-            }
-
             DictExpressiveTheme(dynamicColor = dynamicColorEnabled) {
                 PopupTranslateOverlay(
                     activeSection = activeSection,
-                    query = query,
+                    query = searchUiState.query,
                     savedWordsFilter = savedWordsFilter,
                     dictionaries = dictionaries,
                     selectedDictionaryId = selectedDictionaryId,
-                    results = results,
+                    results = searchUiState.results,
                     savedWords = filteredSavedWords,
                     totalSavedCount = allSavedWords.size,
                     savedWordKeys = savedWordKeys,
-                    isSearching = isSearching,
+                    isSearching = searchUiState.isSearching,
                     isReadOnlySelection = isReadOnlySelection,
                     dynamicColorEnabled = dynamicColorEnabled,
                     cardOpacity = cardOpacity,
                     isWindowBlurSupported = isWindowBlurSupported,
+                    isDesktopOrFreeform = isDesktopOrFreeform,
                     autoFocusSearchToken = autoFocusSearchToken,
                     importStatus = importStatus,
                     onSelectSection = viewModel::onSelectSection,
@@ -108,6 +106,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onDismissImportMessage = viewModel::dismissStatusMessage,
                     onCopyEntry = ::copyEntryToClipboard,
+                    onPronounceEntry = ::pronounceWord,
                     onReplaceSelectedText = ::replaceCallingTextAndFinish,
                     onDismiss = ::finishWithoutTransition
                 )
@@ -115,41 +114,52 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        ttsManager?.stop()
+        super.onStop()
+    }
+
     override fun onDestroy() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            crossWindowBlurListener?.let { listener ->
-                windowManager.removeCrossWindowBlurEnabledListener(listener)
-            }
-            crossWindowBlurListener = null
-        }
+        ttsManager?.shutdown()
+        ttsManager = null
         super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        isDesktopOrFreeform = detectDesktopOrFreeformMode(this)
         viewModel.ensureBuiltInDictionarySeeded(applicationContext)
         processIncomingIntent(intent)
     }
 
-    private fun setupCrossWindowBlurTracking() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            viewModel.onWindowBlurSupportChanged(windowManager.isCrossWindowBlurEnabled)
-            val listener = Consumer<Boolean> { enabled ->
-                viewModel.onWindowBlurSupportChanged(enabled)
-            }
-            crossWindowBlurListener = listener
-            windowManager.addCrossWindowBlurEnabledListener(listener)
-        } else {
-            viewModel.onWindowBlurSupportChanged(false)
-        }
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        isDesktopOrFreeform = detectDesktopOrFreeformMode(
+            activity = this,
+            configOverride = newConfig,
+            multiWindowOverride = isInMultiWindowMode
+        )
     }
 
-    private fun applyWindowBackgroundBlur(opacity: Float, blurSupported: Boolean) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val shouldBlur = blurSupported && opacity < 0.999f
-            window.setBackgroundBlurRadius(if (shouldBlur) WINDOW_BLUR_RADIUS_PX else 0)
-        }
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        isDesktopOrFreeform = detectDesktopOrFreeformMode(
+            activity = this,
+            configOverride = newConfig
+        )
+    }
+
+    private fun configureFullscreenOverlayWindow() {
+        window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        window.setLayout(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT
+        )
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+        )
     }
 
     private fun processIncomingIntent(incomingIntent: Intent?) {
@@ -191,6 +201,22 @@ class MainActivity : ComponentActivity() {
         clipboard.setPrimaryClip(ClipData.newPlainText(entry.headword, formatted))
     }
 
+    private fun pronounceWord(word: String, languageHint: String?) {
+        val manager = ttsManager ?: AndroidTtsManager(applicationContext).also { ttsManager = it }
+        when (manager.speak(word, languageHint)) {
+            TtsSpeakResult.SPOKEN -> Unit
+            TtsSpeakResult.INITIALIZING -> {
+                Toast.makeText(this, R.string.tts_initializing, Toast.LENGTH_SHORT).show()
+            }
+            TtsSpeakResult.LANGUAGE_NOT_SUPPORTED -> {
+                Toast.makeText(this, R.string.tts_language_unavailable, Toast.LENGTH_SHORT).show()
+            }
+            TtsSpeakResult.UNAVAILABLE -> {
+                Toast.makeText(this, R.string.tts_not_available, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private fun replaceCallingTextAndFinish(replacementText: String) {
         val resultIntent = Intent().apply {
             putExtra(Intent.EXTRA_PROCESS_TEXT, replacementText)
@@ -200,6 +226,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun finishWithoutTransition() {
+        ttsManager?.stop()
         finish()
         disableWindowTransitionAnimations()
     }
@@ -215,6 +242,40 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        private const val WINDOW_BLUR_RADIUS_PX = 60
+        private const val SEM_DESKTOP_MODE_ENABLED = 1
+
+        fun detectDesktopOrFreeformMode(
+            activity: Activity,
+            configOverride: Configuration? = null,
+            multiWindowOverride: Boolean? = null
+        ): Boolean {
+            val isInMultiWindow = multiWindowOverride ?: activity.isInMultiWindowMode
+            val config = configOverride ?: activity.resources.configuration
+            val semDesktopEnabled = runCatching {
+                val field = Configuration::class.java.getField("semDesktopModeEnabled")
+                field.getInt(config) == SEM_DESKTOP_MODE_ENABLED
+            }.getOrDefault(false)
+
+            return isDesktopOrFreeformEnvironment(
+                isInMultiWindowMode = isInMultiWindow,
+                uiMode = config.uiMode,
+                semDesktopModeEnabled = semDesktopEnabled,
+                configurationDescription = runCatching { config.toString() }.getOrDefault("")
+            )
+        }
+
+        internal fun isDesktopOrFreeformEnvironment(
+            isInMultiWindowMode: Boolean,
+            uiMode: Int,
+            semDesktopModeEnabled: Boolean,
+            configurationDescription: String
+        ): Boolean {
+            if (isInMultiWindowMode) return true
+            if ((uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_DESK) {
+                return true
+            }
+            if (semDesktopModeEnabled) return true
+            return configurationDescription.contains("dexmode", ignoreCase = true)
+        }
     }
 }

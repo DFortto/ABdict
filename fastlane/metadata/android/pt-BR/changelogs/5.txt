@@ -1,0 +1,3 @@
+- Adicionada pronúncia em áudio 100% offline (Text-to-Speech nativo do Android) com inicialização preguiçosa e botão de alto-falante no cabeçalho do verbete.
+- Restaurados os cantos arredondados de 24dp e a abertura instantânea sem tremor, usando estado atômico FTS5 e card opaco sobre escurecimento de 45%.
+- Adicionado suporte adaptativo ao Samsung DeX (Novo e Clássico) e janelas freeform/multi-janela com tamanho inicial compacto e rolagem fluida.

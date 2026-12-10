@@ -1,0 +1,3 @@
+- Added native offline audio pronunciation (Android Text-to-Speech) with lazy initialization and a compact speaker button in the word header.
+- Restored crisp 24dp rounded corners and instant, jitter-free pop-up opening using an atomic FTS5 search state and a solid opaque surface over a 45% backdrop scrim.
+- Added adaptive Samsung DeX (New & Classic) and freeform/multi-window layout support with compact default window sizing and full-area scrolling.

@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -41,6 +40,23 @@ enum class PopupSection {
     SAVED_WORDS,
     DICTIONARIES
 }
+
+/**
+ * Snapshot atômico do estado de busca do pop-up: evita atualizações parciais entre
+ * consulta, lista de resultados e indicador de carregamento que causam tremor de altura.
+ */
+data class PopupSearchUiState(
+    val query: String = "",
+    val results: List<DictionarySearchResult> = emptyList(),
+    val isSearching: Boolean = false
+)
+
+private data class ResolvedSearchSnapshot(
+    val query: String = "",
+    val dictionaryId: Long? = null,
+    val results: List<DictionarySearchResult> = emptyList(),
+    val hasResolved: Boolean = false
+)
 
 data class ImportUiStatus(
     val isImporting: Boolean = false,
@@ -106,9 +122,6 @@ class DictionaryViewModel(
     private val _autoFocusSearchToken = MutableStateFlow(0L)
     val autoFocusSearchToken: StateFlow<Long> = _autoFocusSearchToken.asStateFlow()
 
-    private val _isSearching = MutableStateFlow(false)
-    val isSearching: StateFlow<Boolean> = _isSearching.asStateFlow()
-
     private val _importStatus = MutableStateFlow(ImportUiStatus())
     val importStatus: StateFlow<ImportUiStatus> = _importStatus.asStateFlow()
 
@@ -158,7 +171,7 @@ class DictionaryViewModel(
             initialValue = emptyList()
         )
 
-    val searchResults: StateFlow<List<DictionarySearchResult>> = combine(
+    private val resolvedSearchSnapshot: StateFlow<ResolvedSearchSnapshot> = combine(
         _searchRequest.debounce { req ->
             if (req.immediate || req.query.isBlank()) 0L else 90L
         },
@@ -167,16 +180,48 @@ class DictionaryViewModel(
         req.query to dictId
     }
         .distinctUntilChanged()
-        .onEach { _isSearching.value = true }
         .flatMapLatest { (query, dictId) ->
-            repository.searchEntries(rawQuery = query, dictionaryId = dictId)
+            repository.searchEntries(rawQuery = query, dictionaryId = dictId).map { entries ->
+                ResolvedSearchSnapshot(
+                    query = query,
+                    dictionaryId = dictId,
+                    results = entries,
+                    hasResolved = true
+                )
+            }
         }
-        .onEach { _isSearching.value = false }
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = emptyList()
+            started = SharingStarted.Eagerly,
+            initialValue = ResolvedSearchSnapshot()
         )
+
+    /**
+     * Estado único e atômico de busca (termo + resultados + status de carregamento) para que
+     * o verbete completo seja emitido em uma única recomposição sem saltos de altura.
+     */
+    val searchUiState: StateFlow<PopupSearchUiState> = combine(
+        _searchRequest,
+        _selectedDictionaryId,
+        resolvedSearchSnapshot
+    ) { req, dictId, snapshot ->
+        val isPending = !snapshot.hasResolved ||
+            req.query != snapshot.query ||
+            dictId != snapshot.dictionaryId
+        PopupSearchUiState(
+            query = req.query,
+            results = if (snapshot.query == req.query && snapshot.dictionaryId == dictId) {
+                snapshot.results
+            } else {
+                emptyList()
+            },
+            isSearching = isPending
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = PopupSearchUiState(isSearching = true)
+    )
 
     /**
      * Garante, sem travar a UI, que o dicionário inglês completo integrado
@@ -308,7 +353,6 @@ class DictionaryViewModel(
         val cleaned = selectedProcessText?.trim().orEmpty()
         if (cleaned.isNotEmpty()) {
             _isReadOnlySelection.value = isReadOnly
-            _isSearching.value = true
             _searchRequest.value = SearchRequest(query = cleaned, immediate = true)
         } else {
             _isReadOnlySelection.value = true
@@ -357,7 +401,6 @@ class DictionaryViewModel(
 
     fun onReopenSavedWord(savedWord: SavedWordEntity) {
         _activeSection.value = PopupSection.SEARCH
-        _isSearching.value = true
         _searchRequest.value = SearchRequest(query = savedWord.word, immediate = true)
     }
 
@@ -463,9 +506,9 @@ class DictionaryViewModel(
     }
 
     companion object {
-        const val MIN_CARD_OPACITY = 0.75f
+        const val MIN_CARD_OPACITY = 0.95f
         const val MAX_CARD_OPACITY = 1.00f
-        const val DEFAULT_CARD_OPACITY = 0.90f
+        const val DEFAULT_CARD_OPACITY = 0.98f
 
         private const val UI_PREFS_NAME = "dictapp_ui_preferences"
         private const val PREF_CARD_OPACITY = "pref_card_opacity"
