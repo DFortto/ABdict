@@ -1,6 +1,6 @@
 <resources>
     <!-- App & System Integration -->
-    <string name="app_name">ABdict</string>
+    <string name="app_name" translatable="false">ABdict</string>
     <string name="process_text_label">Define in ABdict</string>
 
     <!-- Navigation & Menu -->
@@ -12,12 +12,12 @@
     <string name="menu_import_dictionary">Import dictionary (.bgl, .ld2, .tar.bz2)</string>
     <string name="menu_toggle_dynamic_color">Dynamic Color</string>
     <string name="menu_card_opacity_label">Card opacity: %1$d%%</string>
-    <string name="menu_blur_fallback_hint">Blur unavailable — using 100%% opaque</string>
+    <string name="menu_blur_fallback_hint" formatted="false">Blur unavailable — using 100% opaque</string>
     <string name="menu_report_bug_feedback">Report a Bug / Feedback</string>
     <string name="menu_about">About</string>
     <string name="about_version_format">Version %1$s</string>
     <string name="about_developer_label">Developer</string>
-    <string name="about_developer_name">DFortto</string>
+    <string name="about_developer_name" translatable="false">DFortto</string>
     <string name="about_origin_google_play">Official distribution • Google Play</string>
     <string name="about_origin_fdroid">Official distribution • F-Droid</string>
     <string name="about_origin_sideload">Local / Sideload installation</string>
@@ -28,7 +28,7 @@
 
     <!-- Offline Bug Report & Feedback Dialog -->
     <string name="feedback_dialog_title">Report a Bug / Feedback</string>
-    <string name="feedback_dialog_privacy_notice">ABdict is 100% offline: no data is sent automatically. Choosing an option below opens your browser or email app with non-sensitive technical metadata pre-filled (never searched words, saved words, or dictionary filenames).</string>
+    <string name="feedback_dialog_privacy_notice" formatted="false">ABdict is 100% offline: no data is sent automatically. Choosing an option below opens your browser or email app with non-sensitive technical metadata pre-filled (never searched words, saved words, or dictionary filenames).</string>
     <string name="feedback_preview_label">Technical metadata included</string>
     <string name="feedback_action_github">Report on GitHub (Recommended)</string>
     <string name="feedback_action_email">Send via Email</string>
@@ -73,6 +73,7 @@
     <string name="dictionaries_empty_subtitle">Import a Babylon (.bgl), Lingoes (.ld2), StarDict (.tar.bz2 / .ifo) or TSV dictionary file.</string>
     <string name="dictionary_entry_count_format">%1$d entries • %2$s → %3$s</string>
     <string name="cd_delete_dictionary">Remove dictionary</string>
+    <string name="cd_reorder_dictionary">Reorder dictionary</string>
 
     <!-- WorkManager & Dictionary Import Messages -->
     <string name="work_import_enqueued">Preparing dictionary import…</string>
@@ -90,4 +91,68 @@
     <string name="builtin_dict_indexing_progress_total">Indexing built-in English dictionary… %1$,d / %2$,d</string>
     <string name="builtin_dict_indexing_optimizing">Finalizing FTS5 search index…</string>
     <string name="builtin_dict_indexing_completed">Open English WordNet ready (%1$,d entries).</string>
+
+    <!-- FreeDict Online Catalog -->
+    <string name="dictionaries_download_free_button">Download Free Dictionaries</string>
+    <string name="catalog_title">Free Dictionaries (FreeDict)</string>
+    <string name="cd_catalog_back">Back to installed dictionaries</string>
+    <string name="cd_catalog_refresh">Refresh catalog</string>
+    <string name="catalog_search_placeholder">Filter by language (German, Spanish…)</string>
+    <string name="catalog_loading">Loading FreeDict catalog…</string>
+    <string name="catalog_error_offline">Unable to load the FreeDict catalog. Check your internet connection and try again.</string>
+    <string name="catalog_try_again">Try again</string>
+    <string name="catalog_no_matches">No dictionaries match “%1$s”.</string>
+    <string name="catalog_section_popular">Popular / Most Spoken Languages</string>
+    <string name="catalog_section_all">All Dictionaries</string>
+    <string name="catalog_entry_meta_format">%1$,d entries • %2$s MB</string>
+    <string name="catalog_status_installed">Installed</string>
+    <string name="catalog_action_download">Download</string>
+    <string name="catalog_action_cancel">Cancel</string>
+    <string name="catalog_downloading_title">Downloading %1$s…</string>
+    <string name="catalog_status_downloading">Downloading…</string>
+    <string name="catalog_status_downloading_percent">Downloading %1$d%%…</string>
+    <string name="catalog_status_indexing">Extracting &amp; indexing…</string>
+    <string name="catalog_status_indexing_count">Indexing… %1$,d entries</string>
+    <string name="catalog_download_cancelled">Download cancelled.</string>
+    <string name="catalog_download_error">Download failed: %1$s</string>
+
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_welcome_title">Welcome to ABdict</string>
+    <string name="onboarding_welcome_subtitle">Works offline with the built-in English dictionary already included. Would you like to download additional dictionaries now?</string>
+    <string name="onboarding_action_download_dictionaries">Download Open &amp; Bilingual Dictionaries</string>
+    <string name="onboarding_catalog_title">Choose Dictionaries</string>
+    <string name="cd_onboarding_back">Back to welcome</string>
+    <string name="onboarding_filter_all">All</string>
+    <string name="onboarding_filter_bilingual">Bilingual</string>
+    <string name="onboarding_filter_popular">Popular</string>
+    <string name="onboarding_offline_notice">You appear to be offline. Check your connection to download more dictionaries, or skip to start immediately with the built-in offline English dictionary.</string>
+    <string name="onboarding_status_queued">Queued</string>
+    <string name="onboarding_download_selected_count">Download selected (%1$d)</string>
+    <string name="onboarding_continue_to_app">Continue to App</string>
+
+    <!-- Saved Words Highlighter -->
+    <string name="cd_highlight_word_color">Highlight color</string>
+    <string name="highlight_color_yellow">Yellow</string>
+    <string name="highlight_color_green">Green</string>
+    <string name="highlight_color_blue">Blue</string>
+    <string name="highlight_color_pink">Pink</string>
+    <string name="highlight_color_none">None</string>
+    <string name="cd_toggle_dictionary_enabled">Enable or disable %1$s</string>
+
+    <!-- Saved Words CSV Export -->
+    <string name="cd_export_saved_words_csv">Export saved words as CSV</string>
+    <string name="csv_header_word">Word</string>
+    <string name="csv_header_meaning">Meaning</string>
+    <string name="saved_words_export_success">Exported %1$d saved words to CSV.</string>
+    <string name="saved_words_export_error">Unable to export CSV file.</string>
+    <string name="saved_words_export_empty">No saved words to export.</string>
+
+    <!-- Multi-Source Dictionary Catalog -->
+    <string name="catalog_title_multi_source">Open Dictionaries Catalog</string>
+    <string name="catalog_loading_multi_source">Loading open dictionary catalog…</string>
+    <string name="catalog_filter_monolingual">Monolingual</string>
+    <string name="catalog_partial_source_warning">Could not reach %1$s right now; showing available sources.</string>
+    <string name="catalog_size_mb_format">%1$s MB</string>
+    <string name="catalog_entry_count_only_format">%1$,d entries</string>
 </resources>

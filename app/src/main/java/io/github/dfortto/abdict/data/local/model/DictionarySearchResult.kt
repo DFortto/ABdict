@@ -13,6 +13,8 @@ data class DictionarySearchResult(
     val dictionaryId: Long,
     @ColumnInfo(name = "dictionary_title")
     val dictionaryTitle: String,
+    @ColumnInfo(name = "dictionary_display_order")
+    val dictionaryDisplayOrder: Int = 0,
     val headword: String,
     val phonetic: String?,
     @ColumnInfo(name = "part_of_speech")

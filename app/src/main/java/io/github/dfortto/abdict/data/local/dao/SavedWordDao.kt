@@ -17,6 +17,12 @@ interface SavedWordDao {
     @Query("DELETE FROM saved_words WHERE id = :id")
     suspend fun deleteById(id: Long)
 
+    @Query("UPDATE saved_words SET highlight_color = :highlightColor WHERE id = :id")
+    suspend fun updateHighlightColor(id: Long, highlightColor: String)
+
+    @Query("SELECT highlight_color FROM saved_words ORDER BY saved_at DESC, id DESC LIMIT 1")
+    suspend fun getMostRecentHighlightColor(): String?
+
     @Query(
         """
         DELETE FROM saved_words

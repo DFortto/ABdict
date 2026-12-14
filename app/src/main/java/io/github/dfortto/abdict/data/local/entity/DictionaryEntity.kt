@@ -29,6 +29,10 @@ data class DictionaryEntity(
     val description: String? = null,
     @ColumnInfo(name = "entry_count")
     val entryCount: Int = 0,
+    @ColumnInfo(name = "display_order", defaultValue = "0")
+    val displayOrder: Int = 0,
+    @ColumnInfo(name = "is_enabled", defaultValue = "1")
+    val isEnabled: Boolean = true,
     @ColumnInfo(name = "imported_at")
     val importedAtEpochMillis: Long = System.currentTimeMillis()
 )

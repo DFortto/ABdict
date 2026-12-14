@@ -10,6 +10,8 @@ import kotlinx.coroutines.test.runTest
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream
+import org.apache.commons.compress.compressors.xz.XZCompressorOutputStream
+import org.apache.commons.compress.compressors.zstandard.ZstdCompressorOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -27,6 +29,8 @@ import java.nio.file.Files
 import java.util.zip.Deflater
 import java.util.zip.DeflaterOutputStream
 import java.util.zip.GZIPOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class Ld2AndTarBz2ParserTest {
 
@@ -38,12 +42,22 @@ class Ld2AndTarBz2ParserTest {
         assertTrue(registry.resolve("LINGOES.LD2") is Ld2Parser)
         assertTrue(registry.resolve("stardict_pt_br.tar.bz2") is StarDictParser)
         assertTrue(registry.resolve("stardict_pt_br.tbz2") is StarDictParser)
+        assertTrue(registry.resolve("freedict-eng-por-0.3.stardict.tar.xz") is StarDictParser)
+        assertTrue(registry.resolve("freedict-eng-deu.txz") is StarDictParser)
+        assertTrue(registry.resolve("en-pt.tar.zst") is StarDictParser)
+        assertTrue(registry.resolve("dict-pt-pt.zip") is StarDictParser)
+        assertTrue(registry.resolve("stardict-en.tar.gz") is StarDictParser)
         assertTrue(registry.resolve("babylon.bgl") is BglParser)
         assertTrue(registry.resolve("glossario.tsv") is TsvDictionaryParser)
 
         assertEquals(DictionaryFormat.LD2, DictionaryFormat.fromFileName("dict.ld2"))
         assertEquals(DictionaryFormat.STARDICT, DictionaryFormat.fromFileName("dict.tar.bz2"))
         assertEquals(DictionaryFormat.STARDICT, DictionaryFormat.fromFileName("dict.tbz2"))
+        assertEquals(DictionaryFormat.STARDICT, DictionaryFormat.fromFileName("freedict-eng-por.stardict.tar.xz"))
+        assertEquals(DictionaryFormat.STARDICT, DictionaryFormat.fromFileName("freedict-eng-por.txz"))
+        assertEquals(DictionaryFormat.STARDICT, DictionaryFormat.fromFileName("en-pt.tar.zst"))
+        assertEquals(DictionaryFormat.STARDICT, DictionaryFormat.fromFileName("dict-pt-pt.zip"))
+        assertEquals(DictionaryFormat.STARDICT, DictionaryFormat.fromFileName("stardict.tar.gz"))
     }
 
     @Test
@@ -153,6 +167,71 @@ class Ld2AndTarBz2ParserTest {
                 // Esperado
             }
             assertEquals(emptyList<String>(), tempCacheDir.list()?.toList().orEmpty())
+        } finally {
+            tempCacheDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `TarBz2StarDictExtractor streams FreeDict tar_xz archive, parses StarDict and cleans cache`() = runTest {
+        val tempCacheDir = Files.createTempDirectory("tarxz_test_cache").toFile()
+        try {
+            val extractor = TarBz2StarDictExtractor(cacheRootProvider = { tempCacheDir })
+            val starDictParser = StarDictParser(cacheRootProvider = { tempCacheDir })
+
+            val archiveBytes = buildSampleStarDictTarXz()
+            val source = DictionaryInputSource { ByteArrayInputStream(archiveBytes) }
+
+            assertTrue(starDictParser.canParse("freedict-eng-por-0.3.stardict.tar.xz"))
+
+            val (metadata, entries) = extractor.withExtractedBundle("freedict-eng-por-0.3.stardict.tar.xz", source) { bundle ->
+                val meta = starDictParser.parseMetadataFromBundle("freedict-eng-por-0.3.stardict.tar.xz", bundle)
+                val list = starDictParser.parseEntriesFromBundle(bundle).toList()
+                meta to list
+            }
+
+            assertEquals("FreeDict English-Portuguese", metadata.title)
+            assertEquals(2, entries.size)
+            assertEquals("book", entries[0].headword)
+            assertEquals("livro", entries[0].definition)
+            assertEquals("library", entries[1].headword)
+            assertEquals("biblioteca", entries[1].definition)
+
+            assertEquals(emptyList<String>(), tempCacheDir.list()?.toList().orEmpty())
+        } finally {
+            tempCacheDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `TarBz2StarDictExtractor extracts tar_zst, tar_gz, and nested zip StarDict archives cleanly`() = runTest {
+        val tempCacheDir = Files.createTempDirectory("multi_archive_test_cache").toFile()
+        try {
+            val extractor = TarBz2StarDictExtractor(cacheRootProvider = { tempCacheDir })
+            val starDictParser = StarDictParser(cacheRootProvider = { tempCacheDir })
+
+            val cases = listOf(
+                "en-pt.tar.zst" to buildSampleStarDictArchive(format = "tar.zst"),
+                "en-pt.tar.gz" to buildSampleStarDictArchive(format = "tar.gz"),
+                "dict-pt-pt.zip" to buildSampleStarDictArchive(format = "zip")
+            )
+
+            for ((fileName, bytes) in cases) {
+                assertTrue("Expected StarDictParser to accept $fileName", starDictParser.canParse(fileName))
+                val source = DictionaryInputSource { ByteArrayInputStream(bytes) }
+                val (metadata, entries) = extractor.withExtractedBundle(fileName, source) { bundle ->
+                    val meta = starDictParser.parseMetadataFromBundle(fileName, bundle)
+                    val list = starDictParser.parseEntriesFromBundle(bundle).toList()
+                    meta to list
+                }
+                assertEquals("Wiktionary Sample", metadata.title)
+                assertEquals(2, entries.size)
+                assertEquals("book", entries[0].headword)
+                assertEquals("livro", entries[0].definition)
+                assertEquals("library", entries[1].headword)
+                assertEquals("biblioteca", entries[1].definition)
+                assertEquals(emptyList<String>(), tempCacheDir.list()?.toList().orEmpty())
+            }
         } finally {
             tempCacheDir.deleteRecursively()
         }
@@ -314,5 +393,122 @@ class Ld2AndTarBz2ParserTest {
             }
         }
         return tarBz2Out.toByteArray()
+    }
+
+    private fun buildSampleStarDictTarXz(): ByteArray {
+        val ifoBytes = """
+            StarDict's dict ifo file
+            version=2.4.2
+            wordcount=2
+            idxfilesize=32
+            bookname=FreeDict English-Portuguese
+            sametypesequence=m
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+
+        val def1 = "livro".toByteArray(StandardCharsets.UTF_8)
+        val def2 = "biblioteca".toByteArray(StandardCharsets.UTF_8)
+        val rawDictBytes = def1 + def2
+        val dictDzBytes = ByteArrayOutputStream().also { baos ->
+            GZIPOutputStream(baos).use { gz -> gz.write(rawDictBytes) }
+        }.toByteArray()
+
+        val idxBytes = ByteArrayOutputStream().also { baos ->
+            DataOutputStream(baos).use { dos ->
+                dos.write("book".toByteArray(StandardCharsets.UTF_8))
+                dos.writeByte(0)
+                dos.writeInt(0)
+                dos.writeInt(def1.size)
+
+                dos.write("library".toByteArray(StandardCharsets.UTF_8))
+                dos.writeByte(0)
+                dos.writeInt(def1.size)
+                dos.writeInt(def2.size)
+            }
+        }.toByteArray()
+
+        val tarXzOut = ByteArrayOutputStream()
+        XZCompressorOutputStream(tarXzOut).use { xzOut ->
+            TarArchiveOutputStream(xzOut, "UTF-8").use { tarOut ->
+                fun addEntry(path: String, data: ByteArray) {
+                    val entry = TarArchiveEntry(path).apply { size = data.size.toLong() }
+                    tarOut.putArchiveEntry(entry)
+                    tarOut.write(data)
+                    tarOut.closeArchiveEntry()
+                }
+                addEntry("eng-por/eng-por.ifo", ifoBytes)
+                addEntry("eng-por/eng-por.idx", idxBytes)
+                addEntry("eng-por/eng-por.dict.dz", dictDzBytes)
+            }
+        }
+        return tarXzOut.toByteArray()
+    }
+
+    private fun buildSampleStarDictArchive(format: String): ByteArray {
+        val ifoBytes = """
+            StarDict's dict ifo file
+            version=2.4.2
+            wordcount=2
+            idxfilesize=32
+            bookname=Wiktionary Sample
+            sametypesequence=m
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+
+        val def1 = "livro".toByteArray(StandardCharsets.UTF_8)
+        val def2 = "biblioteca".toByteArray(StandardCharsets.UTF_8)
+        val rawDictBytes = def1 + def2
+        val dictDzBytes = ByteArrayOutputStream().also { baos ->
+            GZIPOutputStream(baos).use { gz -> gz.write(rawDictBytes) }
+        }.toByteArray()
+
+        val idxBytes = ByteArrayOutputStream().also { baos ->
+            DataOutputStream(baos).use { dos ->
+                dos.write("book".toByteArray(StandardCharsets.UTF_8))
+                dos.writeByte(0)
+                dos.writeInt(0)
+                dos.writeInt(def1.size)
+
+                dos.write("library".toByteArray(StandardCharsets.UTF_8))
+                dos.writeByte(0)
+                dos.writeInt(def1.size)
+                dos.writeInt(def2.size)
+            }
+        }.toByteArray()
+
+        // Coloca os arquivos dentro de subpasta aninhada para validar busca recursiva
+        val entries = listOf(
+            "nested/stardict/sample.ifo" to ifoBytes,
+            "nested/stardict/sample.idx" to idxBytes,
+            "nested/stardict/sample.dict.dz" to dictDzBytes
+        )
+
+        if (format == "zip") {
+            val zipBaos = ByteArrayOutputStream()
+            ZipOutputStream(zipBaos).use { zos ->
+                for ((path, data) in entries) {
+                    zos.putNextEntry(ZipEntry(path))
+                    zos.write(data)
+                    zos.closeEntry()
+                }
+            }
+            return zipBaos.toByteArray()
+        }
+
+        val out = ByteArrayOutputStream()
+        val compressor = when (format) {
+            "tar.zst" -> ZstdCompressorOutputStream(out)
+            "tar.gz" -> GZIPOutputStream(out)
+            else -> error("Unsupported test archive format: $format")
+        }
+        compressor.use { compressedOut ->
+            TarArchiveOutputStream(compressedOut, "UTF-8").use { tarOut ->
+                for ((path, data) in entries) {
+                    val entry = TarArchiveEntry(path).apply { size = data.size.toLong() }
+                    tarOut.putArchiveEntry(entry)
+                    tarOut.write(data)
+                    tarOut.closeArchiveEntry()
+                }
+            }
+        }
+        return out.toByteArray()
     }
 }

@@ -11,7 +11,7 @@ enum class DictionaryFormat(
 ) {
     BGL("bgl", "Babylon Glossary (.bgl)", setOf("bgl")),
     LD2("ld2", "Lingoes Dictionary (.ld2)", setOf("ld2")),
-    STARDICT("stardict", "StarDict (.ifo/.tar.bz2)", setOf("ifo", "dict", "dz", "tbz2")),
+    STARDICT("stardict", "StarDict (.ifo/.zip/.tar.zst/.tar.xz/.tar.bz2/.tar.gz)", setOf("ifo", "dict", "dz", "tbz2", "txz", "tgz", "tzst", "zip")),
     DSL("dsl", "ABBYY Lingvo DSL (.dsl)", setOf("dsl")),
     JSONL("jsonl", "JSON Lines (.jsonl)", setOf("jsonl", "ndjson")),
     TSV("tsv", "Tab-Separated Values (.tsv/.tab/.tsv.gz)", setOf("tsv", "tab")),
@@ -21,7 +21,16 @@ enum class DictionaryFormat(
     companion object {
         fun fromFileName(fileName: String): DictionaryFormat? {
             val lower = fileName.lowercase()
-            if (lower.endsWith(".tar.bz2") || lower.endsWith(".tbz2")) {
+            if (lower.endsWith(".tar.bz2") ||
+                lower.endsWith(".tbz2") ||
+                lower.endsWith(".tar.xz") ||
+                lower.endsWith(".txz") ||
+                lower.endsWith(".tar.gz") ||
+                lower.endsWith(".tgz") ||
+                lower.endsWith(".tar.zst") ||
+                lower.endsWith(".tzst") ||
+                lower.endsWith(".zip")
+            ) {
                 return STARDICT
             }
             if (lower.endsWith(".tsv.gz") || lower.endsWith(".tab.gz")) {

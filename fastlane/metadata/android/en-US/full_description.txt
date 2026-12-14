@@ -1,12 +1,13 @@
-ABdict is an instant, lightweight, 100% offline, ad-free, and open-source (GNU GPLv3) pop-up dictionary for Android, designed with Material You Expressive.
+ABdict is an instant, lightweight, offline-first, ad-free, and open-source (GNU GPLv3) pop-up dictionary for Android, designed with Material You Expressive.
 
 Look up definitions, IPA pronunciations, and usage examples without leaving the app you are reading—highlight any word in your browser, PDF viewer, e-reader, or messaging app and tap "Define in ABdict" from Android's universal text-selection menu (ACTION_PROCESS_TEXT).
 
 Key Features:
-- Compact Floating Pop-up Window: opens directly as a translucent Material You card with customizable opacity (75%–100%) and real-time background blur on Android 12+.
-- 100% Offline & Private: zero internet permissions, no ads, no analytics, and no trackers.
-- Built-in Open English WordNet 2025: ships with 135,909 English entries (IPA pronunciations, definitions, and examples, CC BY 4.0) indexed asynchronously in the background via WorkManager.
-- Ultra-Fast SQLite FTS5 Search: diacritic- and case-insensitive full-text search ranked by BM25 relevance.
-- Multi-Format Dictionary Import: import your own offline dictionaries in Babylon (.bgl), Lingoes (.ld2), StarDict (.tar.bz2, .tbz2, .ifo, .dict.dz), and TSV (.tsv, .tab, .tsv.gz) formats.
-- Saved Words (Favorites): bookmark important terms with one tap and reopen definitions anytime.
-- Multilingual & Open Source: built by DFortto under GNU GPLv3 with English and Brazilian Portuguese UI support.
+- Compact Floating Pop-up Window: opens instantaneously as a high-contrast Material You card on phones, tablets, and Samsung DeX, with a sleek vertical scrollbar and zero distractions.
+- Privacy-First & Ad-Free: zero personal data collection, no ads, no analytics, and no trackers. All dictionary lookups run 100% offline; internet access is used strictly on demand only if you open the optional Open Dictionary Catalog.
+- Built-in Open English WordNet 2025 + Open Dictionary Catalog: ships with 135,909 English entries (CC BY 4.0) and lets you download free bilingual and monolingual offline dictionaries from Wiktionary, reader.dict, and FreeDict.
+- Custom Dictionary Order & Switches: drag and drop dictionaries to set lookup priority and toggle any dictionary on or off without deleting it.
+- Multi-Format Local Import: import your own offline dictionaries in Babylon (.bgl), Lingoes (.ld2), StarDict (.tar.zst, .tar.xz, .tar.bz2, .tar.gz, .zip, .ifo, .dict.dz), and TSV (.tsv, .tsv.gz) formats, indexed via ultra-fast SQLite FTS5.
+- Audio Pronunciation (TTS): listen to word pronunciations offline with Android's built-in Text-to-Speech.
+- Saved Words with Highlighter Colors & CSV Export: bookmark words with automatic pastel marker highlights (yellow, green, blue, pink), filter by color, and export your vocabulary to a 2-column .csv spreadsheet.
+- Multilingual & Open Source: built by DFortto under GNU GPLv3 with full localization across 19 languages.

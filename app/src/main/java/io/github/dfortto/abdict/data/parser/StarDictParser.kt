@@ -45,10 +45,18 @@ class StarDictParser(
 
     override fun canParse(fileName: String, magicBytes: ByteArray?): Boolean {
         val lower = fileName.lowercase()
-        return TarBz2StarDictExtractor.isTarBz2FileName(lower) ||
+        if (TarBz2StarDictExtractor.isSupportedTarArchiveFileName(lower) ||
             lower.endsWith(".ifo") ||
-            lower.endsWith(".dict.dz") ||
-            lower.endsWith(".stardict.zip")
+            lower.endsWith(".dict.dz")
+        ) {
+            return true
+        }
+        return magicBytes != null && (
+            TarBz2StarDictExtractor.isZstdMagic(magicBytes) ||
+                TarBz2StarDictExtractor.isXzMagic(magicBytes) ||
+                TarBz2StarDictExtractor.isBzip2Magic(magicBytes) ||
+                TarBz2StarDictExtractor.isZipMagic(magicBytes)
+            )
     }
 
     override suspend fun parseMetadata(
@@ -57,16 +65,10 @@ class StarDictParser(
     ): DictionaryMetadata = withContext(Dispatchers.IO) {
         val lower = fileName.lowercase()
         when {
-            TarBz2StarDictExtractor.isTarBz2FileName(lower) -> {
+            TarBz2StarDictExtractor.isSupportedTarArchiveFileName(lower) -> {
                 tarBz2Extractor.withExtractedBundle(fileName, source) { bundle ->
                     parseMetadataFromBundle(fileName, bundle)
                 }
-            }
-
-            lower.endsWith(".zip") -> {
-                val ifoText = extractZipEntryText(source) { it.lowercase().endsWith(".ifo") }
-                    ?: throw DictionaryParseException("Arquivo .ifo não encontrado dentro do pacote StarDict.")
-                parseIfoMetadata(fileName, ifoText)
             }
 
             else -> {
@@ -77,32 +79,23 @@ class StarDictParser(
     }
 
     override fun parseEntries(source: DictionaryInputSource): Flow<ParsedDictionaryEntry> = flow {
-        // Caso parseEntries seja invocado diretamente sobre um stream .tar.bz2 ou .zip,
-        // extrai em diretório temporário e delega para parseEntriesFromBundle.
-        val probeDir = File(cacheRootProvider(), "stardict_stream_${UUID.randomUUID()}")
-        try {
-            probeDir.mkdirs()
-            val headerProbe = ByteArray(4)
-            val isBz2 = source.openStream().use { stream ->
-                val n = stream.read(headerProbe)
-                n >= 3 &&
-                    headerProbe[0] == 'B'.code.toByte() &&
-                    headerProbe[1] == 'Z'.code.toByte() &&
-                    headerProbe[2] == 'h'.code.toByte()
-            }
+        // Caso parseEntries seja invocado diretamente sobre um stream compactado (.tar.zst, .tar.xz,
+        // .tar.bz2, .tar.gz ou .zip), extrai em diretório temporário e delega para parseEntriesFromBundle.
+        val headerProbe = ByteArray(6)
+        val probeLen = source.openStream().use { stream -> stream.read(headerProbe) }
+        val archiveName = when {
+            TarBz2StarDictExtractor.isZstdMagic(headerProbe, probeLen) -> "bundle.tar.zst"
+            TarBz2StarDictExtractor.isXzMagic(headerProbe, probeLen) -> "bundle.tar.xz"
+            TarBz2StarDictExtractor.isBzip2Magic(headerProbe, probeLen) -> "bundle.tar.bz2"
+            TarBz2StarDictExtractor.isGzipMagic(headerProbe, probeLen) -> "bundle.tar.gz"
+            TarBz2StarDictExtractor.isZipMagic(headerProbe, probeLen) -> "bundle.zip"
+            else -> null
+        }
 
-            if (isBz2) {
-                tarBz2Extractor.withExtractedBundle("bundle.tar.bz2", source) { bundle ->
-                    parseEntriesFromBundle(bundle).collect { emit(it) }
-                }
-            } else {
-                val bundle = extractZipToDir(source, probeDir)
-                if (bundle != null) {
-                    emitAll(parseEntriesFromBundle(bundle))
-                }
+        if (archiveName != null) {
+            tarBz2Extractor.withExtractedBundle(archiveName, source) { bundle ->
+                parseEntriesFromBundle(bundle).collect { emit(it) }
             }
-        } finally {
-            runCatching { probeDir.deleteRecursively() }
         }
     }.flowOn(Dispatchers.IO)
 
@@ -276,8 +269,16 @@ class StarDictParser(
             }
         }
         val cleanName = fileName
+            .removeSuffix(".tar.zst")
+            .removeSuffix(".tzst")
+            .removeSuffix(".tar.xz")
+            .removeSuffix(".txz")
             .removeSuffix(".tar.bz2")
             .removeSuffix(".tbz2")
+            .removeSuffix(".tar.gz")
+            .removeSuffix(".tgz")
+            .removeSuffix(".stardict")
+            .removeSuffix(".zip")
             .substringBeforeLast('.')
         val slug = cleanName.lowercase().replace(Regex("[^a-z0-9_-]"), "_").ifEmpty { "stardict" }
         return DictionaryMetadata(

@@ -50,6 +50,11 @@ class DictionaryImportResilienceTest {
             finalEntryCount = count
         }
 
+        override suspend fun getMaxDisplayOrder(): Int? = null
+
+        override suspend fun updateDictionaryDisplayOrder(dictionaryId: Long, displayOrder: Int) = Unit
+        override suspend fun updateDictionaryEnabled(dictionaryId: Long, isEnabled: Boolean) = Unit
+
         override fun observeDictionaries(): Flow<List<DictionaryEntity>> = flowOf(emptyList())
         override suspend fun findDictionaryByCode(code: String): DictionaryEntity? = null
         override suspend fun countAllEntries(): Long = batchSizes.sum().toLong()
@@ -89,6 +94,8 @@ class DictionaryImportResilienceTest {
     private class FakeSavedWordDao : SavedWordDao {
         override suspend fun insertSavedWord(savedWord: SavedWordEntity): Long = 1L
         override suspend fun deleteById(id: Long) = Unit
+        override suspend fun updateHighlightColor(id: Long, highlightColor: String) = Unit
+        override suspend fun getMostRecentHighlightColor(): String? = null
         override suspend fun deleteByWordAndDictionary(word: String, dictionaryTitle: String) = Unit
         override fun observeIsWordSaved(word: String, dictionaryTitle: String): Flow<Boolean> = flowOf(false)
         override suspend fun isWordSavedOnce(word: String, dictionaryTitle: String): Boolean = false

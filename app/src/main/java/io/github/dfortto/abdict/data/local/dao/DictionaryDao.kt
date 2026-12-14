@@ -32,7 +32,26 @@ interface DictionaryDao {
     @Query("UPDATE dictionaries SET entry_count = :count WHERE id = :dictionaryId")
     suspend fun updateDictionaryEntryCount(dictionaryId: Long, count: Int)
 
-    @Query("SELECT * FROM dictionaries ORDER BY title ASC")
+    @Query("SELECT MAX(display_order) FROM dictionaries")
+    suspend fun getMaxDisplayOrder(): Int?
+
+    @Query("UPDATE dictionaries SET display_order = :displayOrder WHERE id = :dictionaryId")
+    suspend fun updateDictionaryDisplayOrder(dictionaryId: Long, displayOrder: Int)
+
+    @Query("UPDATE dictionaries SET is_enabled = :isEnabled WHERE id = :dictionaryId")
+    suspend fun updateDictionaryEnabled(dictionaryId: Long, isEnabled: Boolean)
+
+    /**
+     * Persiste a nova ordenação personalizada dos dicionários em uma única transação atômica.
+     */
+    @Transaction
+    suspend fun updateDictionaryOrders(orderedDictionaryIds: List<Long>) {
+        orderedDictionaryIds.forEachIndexed { index, dictionaryId ->
+            updateDictionaryDisplayOrder(dictionaryId = dictionaryId, displayOrder = index)
+        }
+    }
+
+    @Query("SELECT * FROM dictionaries ORDER BY display_order ASC, id ASC")
     fun observeDictionaries(): Flow<List<DictionaryEntity>>
 
     @Query("SELECT * FROM dictionaries WHERE code = :code LIMIT 1")
@@ -47,6 +66,7 @@ interface DictionaryDao {
             e.id AS id,
             e.dictionary_id AS dictionary_id,
             d.title AS dictionary_title,
+            d.display_order AS dictionary_display_order,
             e.headword AS headword,
             e.phonetic AS phonetic,
             e.part_of_speech AS part_of_speech,
@@ -61,9 +81,12 @@ interface DictionaryDao {
         JOIN dictionary_entries AS e ON dictionary_entries_fts.rowid = e.id
         JOIN dictionaries AS d ON e.dictionary_id = d.id
         WHERE dictionary_entries_fts MATCH :ftsQuery
+          AND d.is_enabled = 1
           AND (:dictionaryId IS NULL OR e.dictionary_id = :dictionaryId)
         ORDER BY
             CASE WHEN e.headword COLLATE NOCASE = :exactTerm THEN 0 ELSE 1 END ASC,
+            d.display_order ASC,
+            d.id ASC,
             relevance_score ASC,
             e.headword COLLATE NOCASE ASC
         LIMIT :limit
@@ -82,6 +105,7 @@ interface DictionaryDao {
             e.id AS id,
             e.dictionary_id AS dictionary_id,
             d.title AS dictionary_title,
+            d.display_order AS dictionary_display_order,
             e.headword AS headword,
             e.phonetic AS phonetic,
             e.part_of_speech AS part_of_speech,
@@ -96,9 +120,12 @@ interface DictionaryDao {
         JOIN dictionary_entries AS e ON dictionary_entries_fts.rowid = e.id
         JOIN dictionaries AS d ON e.dictionary_id = d.id
         WHERE dictionary_entries_fts MATCH :ftsQuery
+          AND d.is_enabled = 1
           AND (:dictionaryId IS NULL OR e.dictionary_id = :dictionaryId)
         ORDER BY
             CASE WHEN e.headword COLLATE NOCASE = :exactTerm THEN 0 ELSE 1 END ASC,
+            d.display_order ASC,
+            d.id ASC,
             relevance_score ASC,
             e.headword COLLATE NOCASE ASC
         LIMIT :limit
@@ -117,6 +144,7 @@ interface DictionaryDao {
             e.id AS id,
             e.dictionary_id AS dictionary_id,
             d.title AS dictionary_title,
+            d.display_order AS dictionary_display_order,
             e.headword AS headword,
             e.phonetic AS phonetic,
             e.part_of_speech AS part_of_speech,
@@ -129,8 +157,9 @@ interface DictionaryDao {
             0.0 AS relevance_score
         FROM dictionary_entries AS e
         JOIN dictionaries AS d ON e.dictionary_id = d.id
-        WHERE (:dictionaryId IS NULL OR e.dictionary_id = :dictionaryId)
-        ORDER BY e.headword COLLATE NOCASE ASC
+        WHERE d.is_enabled = 1
+          AND (:dictionaryId IS NULL OR e.dictionary_id = :dictionaryId)
+        ORDER BY d.display_order ASC, d.id ASC, e.headword COLLATE NOCASE ASC
         LIMIT :limit
         """
     )

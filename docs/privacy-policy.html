@@ -115,9 +115,9 @@
         <p class="meta">
           <strong>App:</strong> ABdict (<code>io.github.dfortto.abdict</code>) &bull;
           <strong>Developer:</strong> DFortto &bull;
-          <strong>Effective Date:</strong> December 4, 2026
+          <strong>Effective Date:</strong> December 14, 2026
         </p>
-        <span class="badge">100% Offline &bull; Zero Data Collection &bull; Ad-Free &bull; Open Source (GPLv3)</span>
+        <span class="badge">Offline-First &bull; Zero Data Collection &bull; On-Demand Open Catalog &bull; Ad-Free &bull; GPLv3</span>
       </div>
     </header>
 
@@ -127,7 +127,7 @@
       <h3>1. Overview</h3>
       <p>
         <strong>ABdict</strong> (package ID <code>io.github.dfortto.abdict</code>), developed by <strong>DFortto</strong>,
-        is an open-source, ad-free, 100% offline dictionary application for Android licensed under the GNU General Public License v3.0 (GPLv3).
+        is an open-source, ad-free, offline-first dictionary application for Android licensed under the GNU General Public License v3.0 (GPLv3).
         <strong>ABdict does not collect, transmit, store on external servers, sell, or share any personal or sensitive user or device data.</strong>
       </p>
 
@@ -135,27 +135,39 @@
       <ul>
         <li><strong>No Personal or Sensitive Data Collected:</strong> ABdict does not ask for accounts, names, email addresses, phone numbers, precise or approximate location, contacts, photos, microphone, camera, advertising IDs, or payment information.</li>
         <li><strong>No Analytics, Ads, or Trackers:</strong> ABdict embeds zero third-party analytics SDKs, crash-reporting trackers, or advertising networks.</li>
-        <li><strong>Zero Network Access:</strong> ABdict does not declare <code>android.permission.INTERNET</code> or <code>android.permission.ACCESS_NETWORK_STATE</code> and cannot make network connections.</li>
+        <li><strong>No Background Network Activity:</strong> ABdict never connects to any server in the background and never transmits your search queries, looked-up words, or saved words.</li>
       </ul>
 
-      <h3>3. On-Device Local Processing &amp; Storage</h3>
+      <h3>3. On-Demand Network Access (Optional Open Dictionary Catalog)</h3>
+      <p>
+        ABdict declares <code>android.permission.INTERNET</code> <strong>exclusively</strong> for user-initiated, on-demand downloads of free open-source dictionaries when you choose to open the integrated <strong>Open Dictionary Catalog</strong> (during optional first-launch onboarding or in the <strong>Dictionaries</strong> tab):
+      </p>
+      <ul>
+        <li><strong>Public Open-Source Dictionary Hosts:</strong> When you open the catalog or download a dictionary, ABdict connects over HTTPS solely to public open-source repositories: <strong>Wiktionary StarDict</strong> via GitHub Releases (<code>api.github.com</code> / <code>github.com/xxyzz/wiktionary_stardict</code>), <strong>reader.dict</strong> (<code>reader-dict.com</code>), and <strong>FreeDict</strong> (<code>freedict.org</code>).</li>
+        <li><strong>Zero User Data Sent:</strong> ABdict performs read-only HTTPS GET requests for public catalog indexes and dictionary archives without sending user identifiers, search history, or saved words. As with any standard web download, those public file hosts may receive routine technical connection metadata (such as your IP address and HTTP headers) under their own privacy policies.</li>
+        <li><strong>100% Optional:</strong> If you use only the built-in <strong>Open English WordNet 2025</strong> dictionary or locally imported files, ABdict makes <strong>zero</strong> network requests.</li>
+      </ul>
+
+      <h3>4. On-Device Local Processing &amp; Storage</h3>
       <ul>
         <li><strong>Dictionary Lookups &amp; Text Selection (<code>ACTION_PROCESS_TEXT</code>):</strong> Words searched inside ABdict or looked up from Android's text-selection context menu ("Define in ABdict") are processed exclusively on your device against the local SQLite FTS5 database.</li>
-        <li><strong>Saved Words &amp; App Settings:</strong> Bookmarked words ("Saved Words") and UI preferences (such as floating card opacity) remain strictly inside the app's private local storage on your device. You may delete saved words inside the app at any time or erase all local data by clearing storage or uninstalling ABdict.</li>
-        <li><strong>User-Imported Dictionary Files:</strong> When importing dictionary files (<code>.bgl</code>, <code>.ld2</code>, <code>.ifo</code>, <code>.dict.dz</code>, <code>.tar.bz2</code>, <code>.tbz2</code>, <code>.tsv</code>), ABdict accesses only the individual file you select via Android's native Storage Access Framework picker without requesting broad device storage permissions.</li>
+        <li><strong>Audio Pronunciation (TTS):</strong> Word pronunciation uses Android's built-in local Text-to-Speech engine without requesting extra permissions.</li>
+        <li><strong>Saved Words, Highlight Colors &amp; CSV Export:</strong> Bookmarked words ("Saved Words"), highlighter colors, dictionary priority order, enabled/disabled switches, and UI preferences remain strictly inside the app's private local storage on your device. Exporting Saved Words to a 2-column <code>.csv</code> spreadsheet uses Android's native Storage Access Framework without broad storage permissions. You may delete saved words inside the app at any time or erase all local data by clearing storage or uninstalling ABdict.</li>
+        <li><strong>User-Imported Dictionary Files:</strong> When importing dictionary files (<code>.bgl</code>, <code>.ld2</code>, <code>.tar.zst</code>, <code>.tar.xz</code>, <code>.tar.bz2</code>, <code>.tbz2</code>, <code>.tar.gz</code>, <code>.zip</code>, <code>.ifo</code>, <code>.dict.dz</code>, <code>.tsv</code>, <code>.tab</code>, <code>.tsv.gz</code>), ABdict accesses only the individual file you select via Android's native Storage Access Framework picker without requesting broad device storage permissions.</li>
+        <li><strong>Optional Bug Reports:</strong> Choosing "Report a Bug / Feedback" only opens your browser (GitHub Issues) or email app with non-personal technical metadata (app version, Android version, device model, app language, and dictionary count) that you can review or edit before sending.</li>
       </ul>
 
-      <h3>4. Data Sharing with Third Parties</h3>
+      <h3>5. Data Sharing with Third Parties</h3>
       <p>
-        Because ABdict collects <strong>no user or device data whatsoever</strong>, no data is shared with any third party.
+        Because ABdict collects <strong>no personal or sensitive user or device data whatsoever</strong>, no data is shared with any third party.
       </p>
 
-      <h3>5. Children's Privacy</h3>
+      <h3>6. Children's Privacy</h3>
       <p>
         ABdict does not collect personal information from any user of any age, including children under 13.
       </p>
 
-      <h3>6. Open-Source Verification &amp; Contact</h3>
+      <h3>7. Open-Source Verification &amp; Contact</h3>
       <p>
         ABdict's complete source code can be publicly inspected at
         <a href="https://github.com/DFortto/ABdict">https://github.com/DFortto/ABdict</a>.
@@ -170,7 +182,7 @@
       <h3>1. Visão Geral</h3>
       <p>
         O <strong>ABdict</strong> (pacote <code>io.github.dfortto.abdict</code>), desenvolvido por <strong>DFortto</strong>,
-        é um aplicativo de dicionário para Android de código aberto (GNU GPLv3), gratuito, sem anúncios e <strong>100% offline</strong>.
+        é um aplicativo de dicionário para Android de código aberto (GNU GPLv3), gratuito, sem anúncios e <strong>focado em uso offline</strong>.
         <strong>O ABdict não coleta, não transmite, não armazena em servidores externos, não vende e não compartilha nenhum dado pessoal ou sensível do usuário ou do dispositivo.</strong>
       </p>
 
@@ -178,27 +190,39 @@
       <ul>
         <li><strong>Zero Coleta de Dados Pessoais ou Sensíveis:</strong> O aplicativo não solicita conta, login, nome, e-mail, telefone, localização, contatos, fotos, câmera, microfone, ID de publicidade ou dados financeiros.</li>
         <li><strong>Sem Anúncios, Analytics ou Rastreadores:</strong> O ABdict não inclui nenhum SDK de terceiros para publicidade, telemetria ou rastreamento.</li>
-        <li><strong>Sem Acesso à Rede:</strong> O ABdict não possui as permissões <code>android.permission.INTERNET</code> nem <code>android.permission.ACCESS_NETWORK_STATE</code>, não realizando conexões externas.</li>
+        <li><strong>Sem Tráfego em Segundo Plano:</strong> O ABdict nunca se conecta a servidores em segundo plano e nunca transmite suas buscas, palavras consultadas ou palavras salvas.</li>
       </ul>
 
-      <h3>3. Processamento e Armazenamento Exclusivamente Locais</h3>
+      <h3>3. Acesso à Internet Sob Demanda (Catálogo Opcional de Dicionários Abertos)</h3>
+      <p>
+        O ABdict declara a permissão <code>android.permission.INTERNET</code> <strong>exclusivamente</strong> para downloads sob demanda, iniciados pelo usuário, de dicionários gratuitos e de código aberto quando você abre o <strong>Catálogo de Dicionários Abertos</strong> integrado (no tutorial opcional inicial ou na aba <strong>Dicionários</strong>):
+      </p>
+      <ul>
+        <li><strong>Repositórios Públicos Open-Source:</strong> Ao abrir o catálogo ou baixar um dicionário, o ABdict conecta-se via HTTPS apenas a fontes públicas de código aberto: <strong>Wiktionary StarDict</strong> via GitHub Releases (<code>api.github.com</code> / <code>github.com/xxyzz/wiktionary_stardict</code>), <strong>reader.dict</strong> (<code>reader-dict.com</code>) e <strong>FreeDict</strong> (<code>freedict.org</code>).</li>
+        <li><strong>Zero Dados do Usuário Enviados:</strong> O aplicativo realiza apenas requisições HTTPS GET somente leitura para obter listas públicas e arquivos de dicionário, sem enviar identificadores do usuário, histórico de buscas ou favoritos. Como em qualquer download padrão na web, esses servidores públicos podem receber metadados técnicos rotineiros de conexão (como endereço IP e cabeçalhos HTTP), regidos por suas próprias políticas de privacidade.</li>
+        <li><strong>100% Opcional:</strong> Se você utilizar apenas o dicionário integrado <strong>Open English WordNet 2025</strong> ou arquivos importados localmente, o ABdict realiza <strong>zero</strong> conexões de rede.</li>
+      </ul>
+
+      <h3>4. Processamento e Armazenamento Exclusivamente Locais</h3>
       <ul>
         <li><strong>Buscas e Seleção de Texto (<code>ACTION_PROCESS_TEXT</code>):</strong> Qualquer termo pesquisado no app ou consultado via menu de seleção de texto do Android ("Definir no ABdict") é processado unicamente no banco de dados SQLite FTS5 local no seu aparelho.</li>
-        <li><strong>Palavras Salvas e Preferências:</strong> Seus vocábulos favoritos ("Palavras Salvas") e preferências visuais (como a opacidade do card flutuante) ficam armazenados exclusivamente no espaço interno privado do aplicativo no próprio dispositivo, podendo ser removidos a qualquer momento no app ou desinstalando o aplicativo.</li>
-        <li><strong>Arquivos de Dicionário Importados:</strong> Na importação de dicionários (<code>.bgl</code>, <code>.ld2</code>, <code>.ifo</code>, <code>.dict.dz</code>, <code>.tar.bz2</code>, <code>.tbz2</code>, <code>.tsv</code>), o ABdict lê apenas o arquivo escolhido explicitamente por você através do seletor nativo do Android (Storage Access Framework), sem exigir permissões amplas de armazenamento.</li>
+        <li><strong>Pronúncia em Áudio (TTS):</strong> A pronúncia falada utiliza o motor nativo local de Text-to-Speech do Android, sem exigir permissões adicionais.</li>
+        <li><strong>Palavras Salvas, Destaques de Cor e Exportação CSV:</strong> Seus vocábulos favoritos ("Palavras Salvas"), cores de destaque marca-texto, ordem dos dicionários, chaves de ativação e preferências visuais ficam armazenados exclusivamente no espaço interno privado do aplicativo no próprio dispositivo. A exportação para planilha <code>.csv</code> de 2 colunas usa o seletor nativo do Android (Storage Access Framework), sem permissões amplas de armazenamento. Você pode remover os dados a qualquer momento no app ou desinstalando o aplicativo.</li>
+        <li><strong>Arquivos de Dicionário Importados:</strong> Na importação de dicionários (<code>.bgl</code>, <code>.ld2</code>, <code>.tar.zst</code>, <code>.tar.xz</code>, <code>.tar.bz2</code>, <code>.tbz2</code>, <code>.tar.gz</code>, <code>.zip</code>, <code>.ifo</code>, <code>.dict.dz</code>, <code>.tsv</code>, <code>.tab</code>, <code>.tsv.gz</code>), o ABdict lê apenas o arquivo escolhido explicitamente por você através do seletor nativo do Android (Storage Access Framework), sem exigir permissões amplas de armazenamento.</li>
+        <li><strong>Relato de Bugs Opcional:</strong> A opção "Reportar Erro / Feedback" apenas abre o navegador (GitHub Issues) ou cliente de e-mail com dados técnicos não pessoais (versão do app, versão do Android, modelo do aparelho, idioma e quantidade de dicionários), que você pode revisar ou editar antes de enviar.</li>
       </ul>
 
-      <h3>4. Compartilhamento de Dados com Terceiros</h3>
+      <h3>5. Compartilhamento de Dados com Terceiros</h3>
       <p>
-        Como <strong>nenhum dado</strong> do usuário ou do dispositivo é coletado, nenhuma informação é compartilhada com terceiros sob nenhuma circunstância.
+        Como <strong>nenhum dado pessoal ou sensível</strong> do usuário ou do dispositivo é coletado, nenhuma informação é compartilhada com terceiros sob nenhuma circunstância.
       </p>
 
-      <h3>5. Privacidade Infantil</h3>
+      <h3>6. Privacidade Infantil</h3>
       <p>
         O ABdict não coleta informações pessoais de nenhum usuário, incluindo crianças menores de 13 anos.
       </p>
 
-      <h3>6. Transparência Open-Source e Contato</h3>
+      <h3>7. Transparência Open-Source e Contato</h3>
       <p>
         Todo o código-fonte pode ser auditado publicamente em
         <a href="https://github.com/DFortto/ABdict">https://github.com/DFortto/ABdict</a>.

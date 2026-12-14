@@ -7,6 +7,7 @@ import io.github.dfortto.abdict.data.local.dao.DictionaryDao
 import io.github.dfortto.abdict.data.local.dao.SavedWordDao
 import io.github.dfortto.abdict.data.local.entity.DictionaryEntity
 import io.github.dfortto.abdict.data.local.entity.DictionaryEntryEntity
+import io.github.dfortto.abdict.data.local.entity.HighlightColor
 import io.github.dfortto.abdict.data.local.entity.SavedWordEntity
 import io.github.dfortto.abdict.data.local.fts.Fts5QuerySanitizer
 import io.github.dfortto.abdict.data.local.model.DictionarySearchResult
@@ -89,6 +90,15 @@ class DictionaryRepository(
         dao.optimizeFtsIndex()
     }
 
+    suspend fun updateDictionaryOrder(orderedDictionaryIds: List<Long>) = withContext(Dispatchers.IO) {
+        if (orderedDictionaryIds.isEmpty()) return@withContext
+        dao.updateDictionaryOrders(orderedDictionaryIds)
+    }
+
+    suspend fun setDictionaryEnabled(dictionaryId: Long, isEnabled: Boolean) = withContext(Dispatchers.IO) {
+        dao.updateDictionaryEnabled(dictionaryId = dictionaryId, isEnabled = isEnabled)
+    }
+
     // --- Operações de Favoritos ("Palavras Salvas") ---
 
     fun observeAllSavedWords(): Flow<List<SavedWordEntity>> =
@@ -117,6 +127,9 @@ class DictionaryRepository(
                 dictionaryTitle = entry.dictionaryTitle
             )
         } else {
+            val lastUsedColor = savedWordDao.getMostRecentHighlightColor()
+                ?.let { HighlightColor.fromStorage(it) }
+            val assignedColor = HighlightColor.pickRandomHighlightColor(lastUsedColor = lastUsedColor)
             savedWordDao.insertSavedWord(
                 SavedWordEntity(
                     word = entry.headword,
@@ -124,7 +137,8 @@ class DictionaryRepository(
                     phonetic = entry.phonetic,
                     partOfSpeech = entry.partOfSpeech,
                     definitionSummary = entry.definition,
-                    savedAtEpochMillis = System.currentTimeMillis()
+                    savedAtEpochMillis = System.currentTimeMillis(),
+                    highlightColor = assignedColor.name
                 )
             )
         }
@@ -132,6 +146,10 @@ class DictionaryRepository(
 
     suspend fun removeSavedWordById(id: Long) = withContext(Dispatchers.IO) {
         savedWordDao.deleteById(id)
+    }
+
+    suspend fun updateHighlightColor(id: Long, color: HighlightColor) = withContext(Dispatchers.IO) {
+        savedWordDao.updateHighlightColor(id = id, highlightColor = color.name)
     }
 
     // --- Busca Full-Text FTS5 ---
@@ -195,7 +213,7 @@ class DictionaryRepository(
 
     /**
      * Resolve o parser adequado via [DictionaryParserRegistry] (`.bgl` -> `BglParser`,
-     * `.ld2` -> `Ld2Parser`, `.tar.bz2`/`.tbz2`/`.ifo` -> `StarDictParser`,
+     * `.ld2` -> `Ld2Parser`, `.tar.xz`/`.tar.bz2`/`.tbz2`/`.ifo` -> `StarDictParser`,
      * `.tsv`/`.tsv.gz` -> `TsvDictionaryParser`) e insere os verbetes em lotes atômicos de
      * [batchSize] (padrão = 1.000 registros por transação).
      */
@@ -203,16 +221,17 @@ class DictionaryRepository(
         fileName: String,
         source: DictionaryInputSource,
         batchSize: Int = DEFAULT_BATCH_SIZE,
-        replaceExistingByCode: Boolean = false
+        replaceExistingByCode: Boolean = false,
+        metadataTransform: (DictionaryMetadata) -> DictionaryMetadata = { it }
     ): Flow<ImportProgress> = flow {
         emit(ImportProgress.ReadingMetadata)
 
-        if (TarBz2StarDictExtractor.isTarBz2FileName(fileName)) {
+        if (TarBz2StarDictExtractor.isSupportedTarArchiveFileName(fileName)) {
             val resolved = parserRegistry.resolve(fileName)
             val starDictParser = (resolved as? StarDictParser) ?: StarDictParser(cacheRootProvider)
 
             tarBz2Extractor.withExtractedBundle(fileName = fileName, source = source) { bundle ->
-                val metadata = starDictParser.parseMetadataFromBundle(fileName, bundle)
+                val metadata = metadataTransform(starDictParser.parseMetadataFromBundle(fileName, bundle))
                 persistEntriesInBatches(
                     metadata = metadata,
                     entriesFlow = starDictParser.parseEntriesFromBundle(bundle),
@@ -223,7 +242,7 @@ class DictionaryRepository(
             }
         } else {
             val parser = parserRegistry.resolve(fileName)
-            val metadata = parser.parseMetadata(fileName, source)
+            val metadata = metadataTransform(parser.parseMetadata(fileName, source))
             persistEntriesInBatches(
                 metadata = metadata,
                 entriesFlow = parser.parseEntries(source),
@@ -242,12 +261,20 @@ class DictionaryRepository(
         emitProgress: suspend (ImportProgress) -> Unit
     ) {
         // Sempre remove qualquer cópia parcial/antiga com o mesmo código (ex.: processo morto no meio
-        // de uma importação anterior) antes de recomeçar do zero.
-        if (replaceExistingByCode) {
-            withContext(Dispatchers.IO) { dao.deleteDictionaryByCode(metadata.code) }
+        // de uma importação anterior) antes de recomeçar do zero, preservando a ordem escolhida.
+        val existingMeta = if (replaceExistingByCode) {
+            withContext(Dispatchers.IO) {
+                val existing = dao.findDictionaryByCode(metadata.code)
+                dao.deleteDictionaryByCode(metadata.code)
+                existing
+            }
+        } else {
+            null
         }
 
         val dictionaryId = withContext(Dispatchers.IO) {
+            val assignedOrder = existingMeta?.displayOrder ?: ((dao.getMaxDisplayOrder() ?: -1) + 1)
+            val preservedEnabled = existingMeta?.isEnabled ?: true
             dao.insertDictionary(
                 DictionaryEntity(
                     code = metadata.code,
@@ -256,7 +283,9 @@ class DictionaryRepository(
                     targetLanguage = metadata.targetLanguage,
                     version = metadata.version,
                     author = metadata.author,
-                    description = metadata.description
+                    description = metadata.description,
+                    displayOrder = assignedOrder,
+                    isEnabled = preservedEnabled
                 )
             )
         }

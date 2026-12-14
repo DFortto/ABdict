@@ -1,0 +1,156 @@
+<resources>
+    <!-- שילוב מערכת -->
+    <string name="process_text_label">הגדר ב-ABdict</string>
+
+    <!-- ניווט ותפריט -->
+    <string name="nav_search">חיפוש</string>
+    <string name="nav_saved_words">שמורות</string>
+    <string name="nav_saved_words_with_count">שמורות (%1$d)</string>
+    <string name="nav_dictionaries">מילונים</string>
+    <string name="menu_more_options">אפשרויות נוספות</string>
+    <string name="menu_import_dictionary">ייבוא מילון (.bgl, .ld2, .tar.bz2)</string>
+    <string name="menu_toggle_dynamic_color">צבע דינמי</string>
+    <string name="menu_card_opacity_label">אטימות כרטיס: %1$d%%</string>
+    <string name="menu_blur_fallback_hint" formatted="false">טשטוש אינו זמין — שימוש ב-100% אטום</string>
+    <string name="menu_report_bug_feedback">דיווח על באג / משוב</string>
+    <string name="menu_about">אודות</string>
+    <string name="about_version_format">גרסה %1$s</string>
+    <string name="about_developer_label">מפתח</string>
+    <string name="about_origin_google_play">הפצה רשמית • Google Play</string>
+    <string name="about_origin_fdroid">הפצה רשמית • F-Droid</string>
+    <string name="about_origin_sideload">התקנה מקומית / Sideload</string>
+    <string name="about_signature_mismatch">חתימת חבילה לא רשמית או ששונתה</string>
+    <string name="about_builtin_dict_credit">מילון מובנה: Open English WordNet 2025 (CC BY 4.0)</string>
+    <string name="about_close_button">סגירה</string>
+    <string name="cd_close_popup">סגור חלון קופץ</string>
+
+    <!-- דיווח באגים לא מקוון -->
+    <string name="feedback_dialog_title">דיווח על באג / משוב</string>
+    <string name="feedback_dialog_privacy_notice" formatted="false">ABdict פועל 100% ללא אינטרנט: שום מידע לא נשלח אוטומטית. בחירה באפשרות למטה תפתח את הדפדפן או אפליקציית האימייל עם נתונים טכניים לא רגישים בלבד (ללא היסטוריית חיפוש, מילים שמורות או שמות קבצים אישיים).</string>
+    <string name="feedback_preview_label">נתונים טכניים כלולים</string>
+    <string name="feedback_action_github">דיווח ב-GitHub (מומלץ)</string>
+    <string name="feedback_action_email">שליחה באימייל</string>
+    <string name="feedback_action_copy_info">העתקת פרטי מכשיר</string>
+    <string name="feedback_info_copied">פרטי המכשיר הועתקו</string>
+    <string name="feedback_error_no_browser">לא נמצא דפדפן אינטרנט במכשיר זה.</string>
+    <string name="feedback_error_no_email_app">לא נמצאה אפליקציית אימייל במכשיר זה.</string>
+
+    <!-- חיפוש וסינון -->
+    <string name="search_placeholder">חיפוש מילים או הגדרות (FTS5)…</string>
+    <string name="cd_clear_search">נקה חיפוש</string>
+    <string name="filter_all_dictionaries">הכול</string>
+    <string name="quick_suggestions_title">ערכים זמינים</string>
+
+    <!-- פרטי ערך ופעולות -->
+    <string name="cd_save_word">שמור מילה למועדפים</string>
+    <string name="cd_remove_saved_word">הסר מילה מהמועדפים</string>
+    <string name="cd_pronounce_word">הגה מילה</string>
+    <string name="tts_initializing">מאתחל קול…</string>
+    <string name="tts_not_available">מנוע דיבור (TTS) אינו זמין</string>
+    <string name="tts_language_unavailable">שפת הדיבור אינה זמינה במכשיר זה</string>
+    <string name="etymology_prefix">אטימולוגיה: %1$s</string>
+    <string name="popup_copy_definition">העתק</string>
+    <string name="popup_copied_feedback">הועתק</string>
+    <string name="popup_replace_text">החלף ב-“%1$s”</string>
+
+    <!-- מצבי חיפוש ריקים -->
+    <string name="popup_no_results_title">לא נמצאו ערכים</string>
+    <string name="popup_no_results_subtitle">לא נמצאו התאמות באינדקס FTS5 עבור “%1$s”.</string>
+
+    <!-- מילים שמורות -->
+    <string name="saved_words_search_placeholder">סינון מילים שמורות…</string>
+    <string name="saved_words_empty_title">אין עדיין מילים שמורות</string>
+    <string name="saved_words_empty_subtitle">הקש על סמל הכוכב ליד כל מילה כדי לשמור אותה כאן.</string>
+    <string name="saved_words_no_filter_matches">אין מילים שמורות התואמות ל-“%1$s”.</string>
+    <string name="saved_word_date_label">נשמרה ב-%1$s</string>
+    <string name="cd_delete_saved_word">הסר מילה שמורה</string>
+
+    <!-- ניהול מילונים -->
+    <string name="dictionaries_import_button">ייבוא .bgl, .ld2, .tar.bz2 או TSV</string>
+    <string name="dictionaries_empty_title">לא מותקנים מילונים</string>
+    <string name="dictionaries_empty_subtitle">ייבא קובץ מילון מסוג Babylon (.bgl), Lingoes (.ld2), StarDict (.tar.bz2 / .ifo) או TSV.</string>
+    <string name="dictionary_entry_count_format">%1$d ערכים • %2$s → %3$s</string>
+    <string name="cd_delete_dictionary">הסר מילון</string>
+    <string name="cd_reorder_dictionary">שינוי סדר המילון</string>
+
+    <!-- WorkManager וייבוא -->
+    <string name="work_import_enqueued">מכין ייבוא מילון…</string>
+    <string name="work_import_reading_metadata">קורא כותרת מילון…</string>
+    <string name="work_import_progress_batch">מייבא “%1$s”: %2$d ערכים…</string>
+    <string name="work_import_optimizing_fts">ממטב אינדקס חיפוש FTS5…</string>
+    <string name="work_import_completed">הייבוא הושלם (%1$d ערכים אונדקסו ב-FTS5).</string>
+    <string name="work_import_error_open_uri">לא ניתן לפתוח את קובץ המילון שנבחר.</string>
+    <string name="work_import_error_generic">ייבוא המילון נכשל: %1$s</string>
+    <string name="work_import_error_unknown">אירעה שגיאה בלתי צפויה במהלך ייבוא המילון.</string>
+    <string name="work_notification_channel_name">ייבוא מילונים</string>
+    <string name="work_notification_title">מייבא מילון</string>
+    <string name="builtin_dict_indexing_start">מאנדקס מילון אנגלי מובנה…</string>
+    <string name="builtin_dict_indexing_progress">מאנדקס מילון אנגלי מובנה… %1$,d ערכים</string>
+    <string name="builtin_dict_indexing_progress_total">מאנדקס מילון אנגלי מובנה… %1$,d / %2$,d</string>
+    <string name="builtin_dict_indexing_optimizing">משלים את אינדקס החיפוש FTS5…</string>
+    <string name="builtin_dict_indexing_completed">Open English WordNet מוכן (%1$,d ערכים).</string>
+
+    <!-- FreeDict Online Catalog -->
+    <string name="dictionaries_download_free_button">הורד מילונים חינמיים</string>
+    <string name="catalog_title">מילונים חינמיים (FreeDict)</string>
+    <string name="cd_catalog_back">חזרה למילונים המותקנים</string>
+    <string name="cd_catalog_refresh">רענן קטלוג</string>
+    <string name="catalog_search_placeholder">סנן לפי שפה (גרמנית, ספרדית…)</string>
+    <string name="catalog_loading">טוען קטלוג FreeDict…</string>
+    <string name="catalog_error_offline">לא ניתן לטעון את קטלוג FreeDict. בדוק את החיבור לאינטרנט ונסה שוב.</string>
+    <string name="catalog_try_again">נסה שוב</string>
+    <string name="catalog_no_matches">לא נמצאו מילונים עבור “%1$s”.</string>
+    <string name="catalog_section_popular">פופולריים / שפות מדוברות ביותר</string>
+    <string name="catalog_section_all">כל המילונים</string>
+    <string name="catalog_entry_meta_format">%1$,d ערכים • %2$s MB</string>
+    <string name="catalog_status_installed">מותקן</string>
+    <string name="catalog_action_download">הורד</string>
+    <string name="catalog_action_cancel">ביטול</string>
+    <string name="catalog_downloading_title">מוריד את %1$s…</string>
+    <string name="catalog_status_downloading">מוריד…</string>
+    <string name="catalog_status_downloading_percent">מוריד %1$d%%…</string>
+    <string name="catalog_status_indexing">מחלץ ומאנדקס…</string>
+    <string name="catalog_status_indexing_count">מאנדקס… %1$,d ערכים</string>
+    <string name="catalog_download_cancelled">ההורדה בוטלה.</string>
+    <string name="catalog_download_error">ההורדה נכשלה: %1$s</string>
+
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">דלג</string>
+    <string name="onboarding_welcome_title">ברוך הבא ל-ABdict</string>
+    <string name="onboarding_welcome_subtitle">עובד במצב לא מקוון עם מילון האנגלית המובנה. האם ברצונך להוריד מילונים נוספים כעת?</string>
+    <string name="onboarding_action_download_dictionaries">הורד מילונים פתוחים ודו-לשוניים</string>
+    <string name="onboarding_catalog_title">בחר מילונים</string>
+    <string name="cd_onboarding_back">חזרה למסך הפתיחה</string>
+    <string name="onboarding_filter_all">הכול</string>
+    <string name="onboarding_filter_bilingual">דו-לשוני</string>
+    <string name="onboarding_filter_popular">פופולרי</string>
+    <string name="onboarding_offline_notice">נראה שאין חיבור לאינטרנט. בדוק את החיבור כדי להוריד מילונים נוספים, או דלג כדי להתחיל מיד עם מילון האנגלית המובנה.</string>
+    <string name="onboarding_status_queued">בתור</string>
+    <string name="onboarding_download_selected_count">הורד נבחרים (%1$d)</string>
+    <string name="onboarding_continue_to_app">המשך לאפליקציה</string>
+
+    <!-- Saved Words Highlighter -->
+    <string name="cd_highlight_word_color">צבע הדגשה</string>
+    <string name="highlight_color_yellow">צהוב</string>
+    <string name="highlight_color_green">ירוק</string>
+    <string name="highlight_color_blue">כחול</string>
+    <string name="highlight_color_pink">ורוד</string>
+    <string name="highlight_color_none">ללא</string>
+    <string name="cd_toggle_dictionary_enabled">הפעל או השבת את %1$s</string>
+
+    <!-- Saved Words CSV Export -->
+    <string name="cd_export_saved_words_csv">ייצא מילים שמורות ל-CSV</string>
+    <string name="csv_header_word">מילה</string>
+    <string name="csv_header_meaning">פירוש</string>
+    <string name="saved_words_export_success">יוצאו %1$d מילים שמורות ל-CSV.</string>
+    <string name="saved_words_export_error">לא ניתן לייצא קובץ CSV.</string>
+    <string name="saved_words_export_empty">אין מילים שמורות לייצוא.</string>
+
+    <!-- Multi-Source Dictionary Catalog -->
+    <string name="catalog_title_multi_source">קטלוג מילונים פתוחים</string>
+    <string name="catalog_loading_multi_source">טוען קטלוג מילונים…</string>
+    <string name="catalog_filter_monolingual">חד-לשוני</string>
+    <string name="catalog_partial_source_warning">לא ניתן להתחבר אל %1$s כרגע; מציג מקורות זמינים.</string>
+    <string name="catalog_size_mb_format">%1$s MB</string>
+    <string name="catalog_entry_count_only_format">%1$,d ערכים</string>
+</resources>

@@ -29,5 +29,10 @@ data class SavedWordEntity(
     @ColumnInfo(name = "definition_summary")
     val definitionSummary: String,
     @ColumnInfo(name = "saved_at")
-    val savedAtEpochMillis: Long = System.currentTimeMillis()
-)
+    val savedAtEpochMillis: Long = System.currentTimeMillis(),
+    @ColumnInfo(name = "highlight_color", defaultValue = "NONE")
+    val highlightColor: String = HighlightColor.NONE.name
+) {
+    val resolvedHighlightColor: HighlightColor
+        get() = HighlightColor.fromStorage(highlightColor)
+}

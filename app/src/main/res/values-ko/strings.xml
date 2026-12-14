@@ -1,0 +1,156 @@
+<resources>
+    <!-- 앱 및 시스템 연동 -->
+    <string name="process_text_label">ABdict에서 찾기</string>
+
+    <!-- 탐색 및 메뉴 -->
+    <string name="nav_search">검색</string>
+    <string name="nav_saved_words">저장됨</string>
+    <string name="nav_saved_words_with_count">저장됨 (%1$d)</string>
+    <string name="nav_dictionaries">사전</string>
+    <string name="menu_more_options">더보기</string>
+    <string name="menu_import_dictionary">사전 가져오기 (.bgl, .ld2, .tar.bz2)</string>
+    <string name="menu_toggle_dynamic_color">다이내믹 컬러</string>
+    <string name="menu_card_opacity_label">카드 불투명도: %1$d%%</string>
+    <string name="menu_blur_fallback_hint" formatted="false">흐림 효과 미지원 — 100% 불투명 사용</string>
+    <string name="menu_report_bug_feedback">버그 신고 / 피드백</string>
+    <string name="menu_about">정보</string>
+    <string name="about_version_format">버전 %1$s</string>
+    <string name="about_developer_label">개발자</string>
+    <string name="about_origin_google_play">공식 배포 • Google Play</string>
+    <string name="about_origin_fdroid">공식 배포 • F-Droid</string>
+    <string name="about_origin_sideload">로컬 / 사이드로드 설치</string>
+    <string name="about_signature_mismatch">비공식 또는 변조된 패키지 서명</string>
+    <string name="about_builtin_dict_credit">내장 사전: Open English WordNet 2025 (CC BY 4.0)</string>
+    <string name="about_close_button">닫기</string>
+    <string name="cd_close_popup">팝업 닫기</string>
+
+    <!-- 오프라인 버그 신고 및 피드백 -->
+    <string name="feedback_dialog_title">버그 신고 / 피드백</string>
+    <string name="feedback_dialog_privacy_notice" formatted="false">ABdict는 100% 오프라인으로 동작하며 어떤 데이터도 자동 전송하지 않습니다. 아래 옵션을 선택하면 민감하지 않은 기술 메타데이터만 미리 채워진 상태로 브라우저나 이메일 앱이 열립니다(검색어, 저장된 단어, 개인 파일명은 절대 포함되지 않습니다).</string>
+    <string name="feedback_preview_label">포함되는 기술 메타데이터</string>
+    <string name="feedback_action_github">GitHub에 신고 (권장)</string>
+    <string name="feedback_action_email">이메일로 보내기</string>
+    <string name="feedback_action_copy_info">기기 정보 복사</string>
+    <string name="feedback_info_copied">기기 정보가 복사되었습니다</string>
+    <string name="feedback_error_no_browser">이 기기에서 웹 브라우저를 찾을 수 없습니다.</string>
+    <string name="feedback_error_no_email_app">이 기기에서 이메일 앱을 찾을 수 없습니다.</string>
+
+    <!-- 검색 및 사전 필터 -->
+    <string name="search_placeholder">단어 또는 정의 검색 (FTS5)…</string>
+    <string name="cd_clear_search">검색어 지우기</string>
+    <string name="filter_all_dictionaries">전체</string>
+    <string name="quick_suggestions_title">표제어 목록</string>
+
+    <!-- 항목 상세 및 동작 -->
+    <string name="cd_save_word">즐겨찾기에 단어 저장</string>
+    <string name="cd_remove_saved_word">즐겨찾기에서 단어 제거</string>
+    <string name="cd_pronounce_word">단어 발음 듣기</string>
+    <string name="tts_initializing">음성 초기화 중…</string>
+    <string name="tts_not_available">TTS를 사용할 수 없습니다</string>
+    <string name="tts_language_unavailable">이 기기에서 해당 음성 언어를 지원하지 않습니다</string>
+    <string name="etymology_prefix">어원: %1$s</string>
+    <string name="popup_copy_definition">복사</string>
+    <string name="popup_copied_feedback">복사됨</string>
+    <string name="popup_replace_text">“%1$s”(으)로 바꾸기</string>
+
+    <!-- 검색 결과 없음 -->
+    <string name="popup_no_results_title">검색 결과 없음</string>
+    <string name="popup_no_results_subtitle">FTS5 색인에서 “%1$s”와 일치하는 항목을 찾지 못했습니다.</string>
+
+    <!-- 저장된 단어 -->
+    <string name="saved_words_search_placeholder">저장된 단어 필터…</string>
+    <string name="saved_words_empty_title">저장된 단어가 없습니다</string>
+    <string name="saved_words_empty_subtitle">단어 옆의 별 아이콘을 눌러 여기에 저장하세요.</string>
+    <string name="saved_words_no_filter_matches">“%1$s”와 일치하는 저장된 단어가 없습니다.</string>
+    <string name="saved_word_date_label">저장일: %1$s</string>
+    <string name="cd_delete_saved_word">저장된 단어 삭제</string>
+
+    <!-- 사전 관리 -->
+    <string name="dictionaries_import_button">.bgl, .ld2, .tar.bz2 또는 TSV 가져오기</string>
+    <string name="dictionaries_empty_title">설치된 사전이 없습니다</string>
+    <string name="dictionaries_empty_subtitle">Babylon(.bgl), Lingoes(.ld2), StarDict(.tar.bz2 / .ifo) 또는 TSV 사전 파일을 가져오세요.</string>
+    <string name="dictionary_entry_count_format">%1$d개 항목 • %2$s → %3$s</string>
+    <string name="cd_delete_dictionary">사전 삭제</string>
+    <string name="cd_reorder_dictionary">사전 순서 변경</string>
+
+    <!-- WorkManager 및 가져오기 -->
+    <string name="work_import_enqueued">사전 가져오기 준비 중…</string>
+    <string name="work_import_reading_metadata">사전 헤더 읽는 중…</string>
+    <string name="work_import_progress_batch">“%1$s” 가져오는 중: %2$d개 항목…</string>
+    <string name="work_import_optimizing_fts">FTS5 검색 색인 최적화 중…</string>
+    <string name="work_import_completed">가져오기 완료 (%1$d개 항목 FTS5 색인됨).</string>
+    <string name="work_import_error_open_uri">선택한 사전 파일을 열 수 없습니다.</string>
+    <string name="work_import_error_generic">사전 가져오기 실패: %1$s</string>
+    <string name="work_import_error_unknown">사전을 가져오는 중 예기치 않은 오류가 발생했습니다.</string>
+    <string name="work_notification_channel_name">사전 가져오기</string>
+    <string name="work_notification_title">사전 가져오는 중</string>
+    <string name="builtin_dict_indexing_start">내장 영어 사전 색인 생성 중…</string>
+    <string name="builtin_dict_indexing_progress">내장 영어 사전 색인 생성 중… %1$,d개 항목</string>
+    <string name="builtin_dict_indexing_progress_total">내장 영어 사전 색인 생성 중… %1$,d / %2$,d</string>
+    <string name="builtin_dict_indexing_optimizing">FTS5 검색 색인 마무리 중…</string>
+    <string name="builtin_dict_indexing_completed">Open English WordNet 준비 완료 (%1$,d개 항목).</string>
+
+    <!-- FreeDict Online Catalog -->
+    <string name="dictionaries_download_free_button">무료 사전 다운로드</string>
+    <string name="catalog_title">무료 사전 (FreeDict)</string>
+    <string name="cd_catalog_back">설치된 사전으로 돌아가기</string>
+    <string name="cd_catalog_refresh">카탈로그 새로고침</string>
+    <string name="catalog_search_placeholder">언어로 필터링(독일어, 스페인어…)</string>
+    <string name="catalog_loading">FreeDict 카탈로그 불러오는 중…</string>
+    <string name="catalog_error_offline">FreeDict 카탈로그를 불러올 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요.</string>
+    <string name="catalog_try_again">다시 시도</string>
+    <string name="catalog_no_matches">“%1$s”와 일치하는 사전이 없습니다.</string>
+    <string name="catalog_section_popular">인기 / 주요 언어</string>
+    <string name="catalog_section_all">모든 사전</string>
+    <string name="catalog_entry_meta_format">%1$,d개 항목 • %2$s MB</string>
+    <string name="catalog_status_installed">설치됨</string>
+    <string name="catalog_action_download">다운로드</string>
+    <string name="catalog_action_cancel">취소</string>
+    <string name="catalog_downloading_title">%1$s 다운로드 중…</string>
+    <string name="catalog_status_downloading">다운로드 중…</string>
+    <string name="catalog_status_downloading_percent">다운로드 중 %1$d%%…</string>
+    <string name="catalog_status_indexing">압축 해제 및 색인 중…</string>
+    <string name="catalog_status_indexing_count">색인 중… %1$,d개 항목</string>
+    <string name="catalog_download_cancelled">다운로드가 취소되었습니다.</string>
+    <string name="catalog_download_error">다운로드 실패: %1$s</string>
+
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">건너뛰기</string>
+    <string name="onboarding_welcome_title">ABdict에 오신 것을 환영합니다</string>
+    <string name="onboarding_welcome_subtitle">기본 영어 사전이 포함되어 있어 바로 오프라인으로 사용할 수 있습니다. 지금 추가 사전을 다운로드할까요?</string>
+    <string name="onboarding_action_download_dictionaries">오픈 및 이중언어 사전 다운로드</string>
+    <string name="onboarding_catalog_title">사전 선택</string>
+    <string name="cd_onboarding_back">환영 화면으로 돌아가기</string>
+    <string name="onboarding_filter_all">전체</string>
+    <string name="onboarding_filter_bilingual">이중언어</string>
+    <string name="onboarding_filter_popular">인기</string>
+    <string name="onboarding_offline_notice">오프라인 상태인 것 같습니다. 연결을 확인하거나 건너뛰기를 눌러 기본 오프라인 영어 사전으로 바로 시작하세요.</string>
+    <string name="onboarding_status_queued">대기 중</string>
+    <string name="onboarding_download_selected_count">선택 항목 다운로드 (%1$d)</string>
+    <string name="onboarding_continue_to_app">앱으로 이동</string>
+
+    <!-- Saved Words Highlighter -->
+    <string name="cd_highlight_word_color">강조 색상</string>
+    <string name="highlight_color_yellow">노랑</string>
+    <string name="highlight_color_green">초록</string>
+    <string name="highlight_color_blue">파랑</string>
+    <string name="highlight_color_pink">분홍</string>
+    <string name="highlight_color_none">없음</string>
+    <string name="cd_toggle_dictionary_enabled">%1$s 활성화 또는 비활성화</string>
+
+    <!-- Saved Words CSV Export -->
+    <string name="cd_export_saved_words_csv">저장된 단어를 CSV로 내보내기</string>
+    <string name="csv_header_word">단어</string>
+    <string name="csv_header_meaning">뜻</string>
+    <string name="saved_words_export_success">저장된 단어 %1$d개를 CSV로 내보냈습니다.</string>
+    <string name="saved_words_export_error">CSV 파일을 내보낼 수 없습니다.</string>
+    <string name="saved_words_export_empty">내보낼 저장된 단어가 없습니다.</string>
+
+    <!-- Multi-Source Dictionary Catalog -->
+    <string name="catalog_title_multi_source">오픈 사전 카탈로그</string>
+    <string name="catalog_loading_multi_source">사전 카탈로그 불러오는 중…</string>
+    <string name="catalog_filter_monolingual">단일언어</string>
+    <string name="catalog_partial_source_warning">지금 %1$s에 연결할 수 없어 사용 가능한 소스를 표시합니다.</string>
+    <string name="catalog_size_mb_format">%1$s MB</string>
+    <string name="catalog_entry_count_only_format">%1$,d개 항목</string>
+</resources>

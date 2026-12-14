@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.dfortto.abdict.R
 import io.github.dfortto.abdict.data.local.model.DictionarySearchResult
+import io.github.dfortto.abdict.ui.onboarding.OnboardingScreen
 import io.github.dfortto.abdict.ui.popup.PopupTranslateOverlay
 import io.github.dfortto.abdict.ui.theme.DictExpressiveTheme
 import io.github.dfortto.abdict.ui.tts.AndroidTtsManager
@@ -41,13 +42,17 @@ class MainActivity : ComponentActivity() {
     // Estado reativo que identifica Samsung DeX (Novo/Clássico) ou janelas freeform/multi-janela.
     private var isDesktopOrFreeform by mutableStateOf(false)
 
+    // Indica se a Activity foi iniciada dentro da Task de outro app (ex.: navegador no Samsung DeX).
+    private var isEmbeddedInCallerTask by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         disableWindowTransitionAnimations()
         super.onCreate(savedInstanceState)
 
         isDesktopOrFreeform = detectDesktopOrFreeformMode(this)
+        isEmbeddedInCallerTask = !isTaskRoot
         configureFullscreenOverlayWindow()
-        // O fundo do card é sempre 100% opaco e o escurecimento de 45% é desenhado pelo Compose.
+        // O fundo do card é sempre 100% opaco e o escurecimento translúcido é desenhado pelo Compose.
         viewModel.onWindowBlurSupportChanged(false)
         viewModel.ensureBuiltInDictionarySeeded(applicationContext)
 
@@ -70,46 +75,85 @@ class MainActivity : ComponentActivity() {
             val isWindowBlurSupported by viewModel.isWindowBlurSupported.collectAsStateWithLifecycle()
             val autoFocusSearchToken by viewModel.autoFocusSearchToken.collectAsStateWithLifecycle()
             val importStatus by viewModel.importStatus.collectAsStateWithLifecycle()
+            val catalogState by viewModel.catalogState.collectAsStateWithLifecycle()
+            val shouldShowOnboarding by viewModel.shouldShowOnboarding.collectAsStateWithLifecycle()
+            val onboardingDownloadsCompleted by viewModel.onboardingDownloadsCompleted.collectAsStateWithLifecycle()
 
             DictExpressiveTheme(dynamicColor = dynamicColorEnabled) {
-                PopupTranslateOverlay(
-                    activeSection = activeSection,
-                    query = searchUiState.query,
-                    savedWordsFilter = savedWordsFilter,
-                    dictionaries = dictionaries,
-                    selectedDictionaryId = selectedDictionaryId,
-                    results = searchUiState.results,
-                    savedWords = filteredSavedWords,
-                    totalSavedCount = allSavedWords.size,
-                    savedWordKeys = savedWordKeys,
-                    isSearching = searchUiState.isSearching,
-                    isReadOnlySelection = isReadOnlySelection,
-                    dynamicColorEnabled = dynamicColorEnabled,
-                    cardOpacity = cardOpacity,
-                    isWindowBlurSupported = isWindowBlurSupported,
-                    isDesktopOrFreeform = isDesktopOrFreeform,
-                    autoFocusSearchToken = autoFocusSearchToken,
-                    importStatus = importStatus,
-                    onSelectSection = viewModel::onSelectSection,
-                    onQueryChange = { newText -> viewModel.onQueryChange(newText, immediate = false) },
-                    onSavedWordsFilterChange = viewModel::onSavedWordsFilterChange,
-                    onSelectTermImmediate = viewModel::onSelectSynonymOrSuggestion,
-                    onToggleSaveWord = viewModel::onToggleSaveWord,
-                    onRemoveSavedWord = viewModel::onRemoveSavedWord,
-                    onReopenSavedWord = viewModel::onReopenSavedWord,
-                    onSelectDictionary = viewModel::onSelectDictionary,
-                    onDeleteDictionary = viewModel::onDeleteDictionary,
-                    onToggleDynamicColor = viewModel::onToggleDynamicColor,
-                    onCardOpacityChange = viewModel::onCardOpacityChange,
-                    onImportUri = { uri, displayName ->
-                        viewModel.enqueueImportFromUri(this@MainActivity, uri, displayName)
-                    },
-                    onDismissImportMessage = viewModel::dismissStatusMessage,
-                    onCopyEntry = ::copyEntryToClipboard,
-                    onPronounceEntry = ::pronounceWord,
-                    onReplaceSelectedText = ::replaceCallingTextAndFinish,
-                    onDismiss = ::finishWithoutTransition
-                )
+                if (shouldShowOnboarding) {
+                    OnboardingScreen(
+                        catalogState = catalogState,
+                        installedDictionaries = dictionaries,
+                        completedDownloadsCount = onboardingDownloadsCompleted,
+                        isImporting = importStatus.isImporting,
+                        isDesktopOrFreeform = isDesktopOrFreeform,
+                        isEmbeddedInCallerTask = isEmbeddedInCallerTask,
+                        onLoadCatalog = { forceRefresh ->
+                            viewModel.loadDictionaryCatalog(this@MainActivity, forceRefresh = forceRefresh)
+                        },
+                        onSearchQueryChange = viewModel::onCatalogSearchQueryChange,
+                        onDownloadSingle = { entry ->
+                            viewModel.downloadAndImportCatalogDictionary(this@MainActivity, entry)
+                        },
+                        onDownloadBatch = { entries ->
+                            viewModel.downloadAndImportCatalogBatch(this@MainActivity, entries)
+                        },
+                        onCancelDownload = viewModel::cancelCatalogDownload,
+                        onCompleteOnboarding = viewModel::completeOnboarding
+                    )
+                } else {
+                    PopupTranslateOverlay(
+                        activeSection = activeSection,
+                        query = searchUiState.query,
+                        savedWordsFilter = savedWordsFilter,
+                        dictionaries = dictionaries,
+                        selectedDictionaryId = selectedDictionaryId,
+                        results = searchUiState.results,
+                        savedWords = filteredSavedWords,
+                        totalSavedCount = allSavedWords.size,
+                        savedWordKeys = savedWordKeys,
+                        isSearching = searchUiState.isSearching,
+                        isReadOnlySelection = isReadOnlySelection,
+                        dynamicColorEnabled = dynamicColorEnabled,
+                        cardOpacity = cardOpacity,
+                        isWindowBlurSupported = isWindowBlurSupported,
+                        isDesktopOrFreeform = isDesktopOrFreeform,
+                        isEmbeddedInCallerTask = isEmbeddedInCallerTask,
+                        autoFocusSearchToken = autoFocusSearchToken,
+                        importStatus = importStatus,
+                        catalogState = catalogState,
+                        onSelectSection = viewModel::onSelectSection,
+                        onQueryChange = { newText -> viewModel.onQueryChange(newText, immediate = false) },
+                        onSavedWordsFilterChange = viewModel::onSavedWordsFilterChange,
+                        onSelectTermImmediate = viewModel::onSelectSynonymOrSuggestion,
+                        onToggleSaveWord = viewModel::onToggleSaveWord,
+                        onRemoveSavedWord = viewModel::onRemoveSavedWord,
+                        onUpdateSavedWordHighlightColor = viewModel::updateHighlightColor,
+                        onReopenSavedWord = viewModel::onReopenSavedWord,
+                        onSelectDictionary = viewModel::onSelectDictionary,
+                        onToggleDictionaryEnabled = viewModel::onToggleDictionaryEnabled,
+                        onDeleteDictionary = viewModel::onDeleteDictionary,
+                        onReorderDictionaries = viewModel::onReorderDictionaries,
+                        onOpenCatalog = { forceRefresh ->
+                            viewModel.loadDictionaryCatalog(this@MainActivity, forceRefresh = forceRefresh)
+                        },
+                        onCatalogSearchQueryChange = viewModel::onCatalogSearchQueryChange,
+                        onDownloadCatalogEntry = { entry ->
+                            viewModel.downloadAndImportCatalogDictionary(this@MainActivity, entry)
+                        },
+                        onCancelCatalogDownload = viewModel::cancelCatalogDownload,
+                        onToggleDynamicColor = viewModel::onToggleDynamicColor,
+                        onCardOpacityChange = viewModel::onCardOpacityChange,
+                        onImportUri = { uri, displayName ->
+                            viewModel.enqueueImportFromUri(this@MainActivity, uri, displayName)
+                        },
+                        onDismissImportMessage = viewModel::dismissStatusMessage,
+                        onCopyEntry = ::copyEntryToClipboard,
+                        onPronounceEntry = ::pronounceWord,
+                        onReplaceSelectedText = ::replaceCallingTextAndFinish,
+                        onDismiss = ::finishWithoutTransition
+                    )
+                }
             }
         }
     }
@@ -129,6 +173,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         isDesktopOrFreeform = detectDesktopOrFreeformMode(this)
+        isEmbeddedInCallerTask = !isTaskRoot
         viewModel.ensureBuiltInDictionarySeeded(applicationContext)
         processIncomingIntent(intent)
     }
@@ -140,6 +185,7 @@ class MainActivity : ComponentActivity() {
             configOverride = newConfig,
             multiWindowOverride = isInMultiWindowMode
         )
+        isEmbeddedInCallerTask = !isTaskRoot
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -148,9 +194,11 @@ class MainActivity : ComponentActivity() {
             activity = this,
             configOverride = newConfig
         )
+        isEmbeddedInCallerTask = !isTaskRoot
     }
 
     private fun configureFullscreenOverlayWindow() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         window.setLayout(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -163,30 +211,38 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun processIncomingIntent(incomingIntent: Intent?) {
+        val isProcessTextIntent = incomingIntent?.action == Intent.ACTION_PROCESS_TEXT
         val processText = incomingIntent
             ?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)
             ?.toString()
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
 
-        val isReadOnly = if (incomingIntent?.action == Intent.ACTION_PROCESS_TEXT) {
+        val isReadOnly = if (isProcessTextIntent) {
             incomingIntent.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true)
         } else {
             true
         }
 
-        if (processText != null) {
+        if (isProcessTextIntent || processText != null) {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
             viewModel.handleLaunchIntent(
                 selectedProcessText = processText,
-                isReadOnly = isReadOnly
+                isReadOnly = isReadOnly,
+                isProcessTextIntent = true
             )
         } else {
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
             viewModel.handleLaunchIntent(
                 selectedProcessText = null,
-                isReadOnly = true
+                isReadOnly = true,
+                isProcessTextIntent = false
             )
+            val softInputMode = if (viewModel.shouldShowOnboarding.value) {
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+            } else {
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+            }
+            window.setSoftInputMode(softInputMode)
         }
     }
 

@@ -7,12 +7,15 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -85,12 +88,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -103,7 +109,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.dfortto.abdict.R
+import io.github.dfortto.abdict.data.catalog.CatalogDictionary
+import io.github.dfortto.abdict.data.catalog.DictionaryCatalogUiState
 import io.github.dfortto.abdict.data.local.entity.DictionaryEntity
+import io.github.dfortto.abdict.data.local.entity.HighlightColor
 import io.github.dfortto.abdict.data.local.entity.SavedWordEntity
 import io.github.dfortto.abdict.data.local.model.DictionarySearchResult
 import io.github.dfortto.abdict.ui.DictionaryViewModel
@@ -123,6 +132,10 @@ import kotlinx.coroutines.delay
 private val SUPPORTED_DICTIONARY_MIME_TYPES = arrayOf(
     "*/*",
     "application/octet-stream",
+    "application/zip",
+    "application/zstd",
+    "application/gzip",
+    "application/x-xz",
     "application/x-bzip2",
     "application/x-bzip",
     "application/x-tar"
@@ -131,7 +144,19 @@ private val SUPPORTED_DICTIONARY_MIME_TYPES = arrayOf(
 private const val DEFAULT_IMPORT_FILENAME = "dictionary.bgl"
 
 private val POPUP_CARD_CORNER_RADIUS = 24.dp
-private const val WIDE_SCREEN_MIN_WIDTH_DP = 600
+private val WIDE_SCREEN_MIN_WIDTH = 600.dp
+private val STANDALONE_DEX_MAX_WIDTH = 500.dp
+private val STANDALONE_DEX_MAX_HEIGHT = 440.dp
+
+internal fun shouldFillStandaloneWindow(
+    isDesktopOrFreeform: Boolean,
+    isEmbeddedInCallerTask: Boolean,
+    maxWidth: Dp,
+    maxHeight: Dp
+): Boolean = isDesktopOrFreeform &&
+    !isEmbeddedInCallerTask &&
+    maxWidth <= STANDALONE_DEX_MAX_WIDTH &&
+    maxHeight <= STANDALONE_DEX_MAX_HEIGHT
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -151,17 +176,26 @@ fun PopupTranslateOverlay(
     cardOpacity: Float,
     isWindowBlurSupported: Boolean,
     isDesktopOrFreeform: Boolean = false,
+    isEmbeddedInCallerTask: Boolean = false,
     autoFocusSearchToken: Long,
     importStatus: ImportUiStatus,
+    catalogState: DictionaryCatalogUiState = DictionaryCatalogUiState(),
     onSelectSection: (PopupSection) -> Unit,
     onQueryChange: (String) -> Unit,
     onSavedWordsFilterChange: (String) -> Unit,
     onSelectTermImmediate: (String) -> Unit,
     onToggleSaveWord: (DictionarySearchResult) -> Unit,
     onRemoveSavedWord: (Long) -> Unit,
+    onUpdateSavedWordHighlightColor: (Long, HighlightColor) -> Unit = { _, _ -> },
     onReopenSavedWord: (SavedWordEntity) -> Unit,
     onSelectDictionary: (Long?) -> Unit,
+    onToggleDictionaryEnabled: (Long, Boolean) -> Unit = { _, _ -> },
     onDeleteDictionary: (Long) -> Unit,
+    onReorderDictionaries: (List<Long>) -> Unit = {},
+    onOpenCatalog: (forceRefresh: Boolean) -> Unit = {},
+    onCatalogSearchQueryChange: (String) -> Unit = {},
+    onDownloadCatalogEntry: (CatalogDictionary) -> Unit = {},
+    onCancelCatalogDownload: () -> Unit = {},
     onToggleDynamicColor: () -> Unit,
     onCardOpacityChange: (Float) -> Unit,
     onImportUri: (Uri, String) -> Unit,
@@ -172,22 +206,26 @@ fun PopupTranslateOverlay(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val configuration = LocalConfiguration.current
-    val isWideScreen = configuration.screenWidthDp > WIDE_SCREEN_MIN_WIDTH_DP
-    val maxScrollableContentHeight = (configuration.screenHeightDp * 0.65f).dp.coerceIn(180.dp, 420.dp)
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
     var showAboutDialog by remember { mutableStateOf(false) }
     var showFeedbackDialog by remember { mutableStateOf(false) }
-    var copiedFeedback by remember { mutableStateOf(false) }
+    var isCatalogOpen by remember { mutableStateOf(false) }
+    var copiedEntryId by remember { mutableStateOf<Long?>(null) }
     var isInlineSearchVisible by remember { mutableStateOf(query.isBlank()) }
 
-    LaunchedEffect(copiedFeedback) {
-        if (copiedFeedback) {
+    LaunchedEffect(activeSection) {
+        if (activeSection != PopupSection.DICTIONARIES) {
+            isCatalogOpen = false
+        }
+    }
+
+    LaunchedEffect(copiedEntryId) {
+        if (copiedEntryId != null) {
             delay(2000L)
-            copiedFeedback = false
+            copiedEntryId = null
         }
     }
 
@@ -238,6 +276,7 @@ fun PopupTranslateOverlay(
 
     BackHandler {
         when {
+            isCatalogOpen && activeSection == PopupSection.DICTIONARIES -> isCatalogOpen = false
             activeSection != PopupSection.SEARCH -> onSelectSection(PopupSection.SEARCH)
             isInlineSearchVisible && query.isNotBlank() -> {
                 isInlineSearchVisible = false
@@ -248,21 +287,37 @@ fun PopupTranslateOverlay(
         }
     }
 
-    val tabLabelStyle = MaterialTheme.typography.labelMedium.copy(
-        fontSize = when {
-            isWideScreen -> 13.sp
-            configuration.screenWidthDp >= 380 -> 12.sp
-            else -> 11.sp
-        }
-    )
-
     val selectedTabIndex = when (activeSection) {
         PopupSection.SEARCH -> 0
         PopupSection.SAVED_WORDS -> 1
         PopupSection.DICTIONARIES -> 2
     }
 
-    val cardContent: @Composable ColumnScope.() -> Unit = {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val shouldFillStandaloneWindow = shouldFillStandaloneWindow(
+            isDesktopOrFreeform = isDesktopOrFreeform,
+            isEmbeddedInCallerTask = isEmbeddedInCallerTask,
+            maxWidth = maxWidth,
+            maxHeight = maxHeight
+        )
+        val isWideScreen = maxWidth > WIDE_SCREEN_MIN_WIDTH
+        // No modo pop-up flutuante (celular, tablet ou embutido em navegador no DeX), limita a ~1 significado por vez.
+        val maxDefinitionHeight = minOf(
+            260.dp,
+            maxHeight * 0.34f
+        ).coerceAtLeast(160.dp)
+        val maxSectionListHeight = (maxHeight * 0.50f).coerceIn(180.dp, 320.dp)
+        val maxCatalogListHeight = (maxHeight * 0.52f).coerceIn(200.dp, 360.dp)
+
+        val tabLabelStyle = MaterialTheme.typography.labelMedium.copy(
+            fontSize = when {
+                isWideScreen -> 13.sp
+                maxWidth >= 380.dp -> 12.sp
+                else -> 11.sp
+            }
+        )
+
+        val cardContent: @Composable ColumnScope.() -> Unit = {
             PopupTopBar(
                 dynamicColorEnabled = dynamicColorEnabled,
                 cardOpacity = cardOpacity,
@@ -287,7 +342,7 @@ fun PopupTranslateOverlay(
                 onClose = ::requestDismiss
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(2.dp))
 
             PrimaryTabRow(
                 selectedTabIndex = selectedTabIndex,
@@ -310,11 +365,12 @@ fun PopupTranslateOverlay(
                             }
                         }
                     },
+                    modifier = Modifier.height(38.dp),
                     icon = {
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = stringResource(R.string.nav_search),
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 )
@@ -332,6 +388,7 @@ fun PopupTranslateOverlay(
                         focusManager.clearFocus()
                         onSelectSection(PopupSection.SAVED_WORDS)
                     },
+                    modifier = Modifier.height(38.dp),
                     text = {
                         Text(
                             text = savedLabel,
@@ -351,6 +408,7 @@ fun PopupTranslateOverlay(
                         focusManager.clearFocus()
                         onSelectSection(PopupSection.DICTIONARIES)
                     },
+                    modifier = Modifier.height(38.dp),
                     text = {
                         Text(
                             text = stringResource(R.string.nav_dictionaries),
@@ -368,13 +426,13 @@ fun PopupTranslateOverlay(
             ) {
                 ImportStatusBanner(
                     importStatus = importStatus,
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.padding(top = 6.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
-            val sectionModifier = if (isDesktopOrFreeform) {
+            val sectionModifier = if (shouldFillStandaloneWindow) {
                 Modifier
                     .fillMaxWidth()
                     .weight(1f)
@@ -394,22 +452,45 @@ fun PopupTranslateOverlay(
                             onReopenSavedWord(savedWord)
                         },
                         onRemoveWord = onRemoveSavedWord,
-                        maxListHeight = maxScrollableContentHeight,
-                        fillAvailableHeight = isDesktopOrFreeform,
+                        onHighlightColorChange = onUpdateSavedWordHighlightColor,
+                        maxListHeight = maxSectionListHeight,
+                        fillAvailableHeight = shouldFillStandaloneWindow,
                         modifier = sectionModifier
                     )
                 }
 
                 PopupSection.DICTIONARIES -> {
-                    DictionariesManageSection(
-                        dictionaries = dictionaries,
-                        isImporting = importStatus.isImporting,
-                        onImportDictionaryClick = ::launchDictionaryFilePicker,
-                        onDeleteDictionary = onDeleteDictionary,
-                        maxListHeight = maxScrollableContentHeight,
-                        fillAvailableHeight = isDesktopOrFreeform,
-                        modifier = sectionModifier
-                    )
+                    if (isCatalogOpen) {
+                        FreeDictCatalogPanel(
+                            catalogState = catalogState,
+                            installedDictionaries = dictionaries,
+                            isImporting = importStatus.isImporting,
+                            onSearchQueryChange = onCatalogSearchQueryChange,
+                            onRetryOrRefresh = { onOpenCatalog(true) },
+                            onDownloadEntry = onDownloadCatalogEntry,
+                            onCancelDownload = onCancelCatalogDownload,
+                            onBack = { isCatalogOpen = false },
+                            maxListHeight = maxCatalogListHeight,
+                            fillAvailableHeight = shouldFillStandaloneWindow,
+                            modifier = sectionModifier
+                        )
+                    } else {
+                        DictionariesManageSection(
+                            dictionaries = dictionaries,
+                            isImporting = importStatus.isImporting,
+                            onImportDictionaryClick = ::launchDictionaryFilePicker,
+                            onOpenDownloadCatalogClick = {
+                                isCatalogOpen = true
+                                onOpenCatalog(false)
+                            },
+                            onToggleDictionaryEnabled = onToggleDictionaryEnabled,
+                            onDeleteDictionary = onDeleteDictionary,
+                            onReorderDictionaries = onReorderDictionaries,
+                            maxListHeight = maxSectionListHeight,
+                            fillAvailableHeight = shouldFillStandaloneWindow,
+                            modifier = sectionModifier
+                        )
+                    }
                 }
 
                 PopupSection.SEARCH -> {
@@ -418,7 +499,7 @@ fun PopupTranslateOverlay(
                             query = query,
                             focusRequester = focusRequester,
                             onQueryChange = { newText ->
-                                copiedFeedback = false
+                                copiedEntryId = null
                                 onQueryChange(newText)
                             },
                             onSubmitSearch = {
@@ -430,7 +511,7 @@ fun PopupTranslateOverlay(
                             },
                             onClearOrClose = {
                                 if (query.isNotEmpty()) {
-                                    copiedFeedback = false
+                                    copiedEntryId = null
                                     onQueryChange("")
                                 } else {
                                     isInlineSearchVisible = false
@@ -442,27 +523,38 @@ fun PopupTranslateOverlay(
                         )
                     }
 
-                    if (dictionaries.size > 1) {
+                    val enabledDictionaries = remember(dictionaries) {
+                        dictionaries.filter { it.isEnabled }
+                    }
+                    if (enabledDictionaries.size > 1) {
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            contentPadding = PaddingValues(bottom = 6.dp)
+                            contentPadding = PaddingValues(bottom = 4.dp)
                         ) {
                             item {
                                 FilterChip(
                                     selected = selectedDictionaryId == null,
                                     onClick = { onSelectDictionary(null) },
                                     shape = CircleShape,
-                                    label = { Text(stringResource(R.string.filter_all_dictionaries)) }
+                                    modifier = Modifier.height(32.dp),
+                                    label = {
+                                        Text(
+                                            text = stringResource(R.string.filter_all_dictionaries),
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
                                 )
                             }
-                            items(dictionaries, key = { it.id }) { dict ->
+                            items(enabledDictionaries, key = { it.id }) { dict ->
                                 FilterChip(
                                     selected = selectedDictionaryId == dict.id,
                                     onClick = { onSelectDictionary(dict.id) },
                                     shape = CircleShape,
+                                    modifier = Modifier.height(32.dp),
                                     label = {
                                         Text(
                                             text = dict.title,
+                                            style = MaterialTheme.typography.labelSmall,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -474,7 +566,7 @@ fun PopupTranslateOverlay(
 
                     when {
                         query.isBlank() -> {
-                            val suggestionsModifier = if (isDesktopOrFreeform) {
+                            val suggestionsModifier = if (shouldFillStandaloneWindow) {
                                 Modifier
                                     .fillMaxWidth()
                                     .weight(1f)
@@ -516,39 +608,36 @@ fun PopupTranslateOverlay(
                         }
 
                         else -> {
-                            val entry = results.first()
-                            val isSaved = DictionaryViewModel.savedKey(
-                                entry.headword,
-                                entry.dictionaryTitle
-                            ) in savedWordKeys
-                            val entrySourceLanguage = dictionaries
-                                .firstOrNull { it.id == entry.dictionaryId }
-                                ?.sourceLanguage
+                            val primaryEntry = results.first()
+                            val matchingEntries = results.filter {
+                                it.headword.equals(primaryEntry.headword, ignoreCase = true)
+                            }.ifEmpty { listOf(primaryEntry) }
 
-                            PopupEntryDetails(
-                                entry = entry,
-                                isSaved = isSaved,
+                            PopupEntryDetailsList(
+                                entries = matchingEntries,
+                                dictionaries = dictionaries,
+                                savedWordKeys = savedWordKeys,
                                 isReadOnlySelection = isReadOnlySelection,
-                                copiedFeedback = copiedFeedback,
-                                maxDefinitionHeight = maxScrollableContentHeight,
-                                fillAvailableHeight = isDesktopOrFreeform,
+                                copiedEntryId = copiedEntryId,
+                                maxDefinitionHeight = maxDefinitionHeight,
+                                fillAvailableHeight = shouldFillStandaloneWindow,
                                 modifier = sectionModifier,
-                                onToggleSave = { onToggleSaveWord(entry) },
+                                onToggleSave = onToggleSaveWord,
                                 onBwordClick = { targetWord ->
-                                    copiedFeedback = false
+                                    copiedEntryId = null
                                     isInlineSearchVisible = false
                                     keyboardController?.hide()
                                     focusManager.clearFocus()
                                     onSelectTermImmediate(targetWord)
                                 },
-                                onCopyClick = {
+                                onCopyClick = { entry ->
                                     onCopyEntry(entry)
-                                    copiedFeedback = true
+                                    copiedEntryId = entry.id
                                 },
-                                onPronounceClick = {
-                                    onPronounceEntry(entry.headword, entrySourceLanguage)
+                                onPronounceClick = { entry, sourceLanguage ->
+                                    onPronounceEntry(entry.headword, sourceLanguage)
                                 },
-                                onReplaceClick = {
+                                onReplaceClick = { entry ->
                                     onReplaceSelectedText(entry.headword)
                                 }
                             )
@@ -556,63 +645,64 @@ fun PopupTranslateOverlay(
                     }
                 }
             }
-    }
-
-    if (isDesktopOrFreeform) {
-        Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding(),
-            shape = RectangleShape,
-            color = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = 0.dp
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                content = cardContent
-            )
         }
-    } else {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f))
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = ::requestDismiss
-                )
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .imePadding(),
-            contentAlignment = Alignment.Center
-        ) {
+
+        if (shouldFillStandaloneWindow) {
             Surface(
                 modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 24.dp)
-                    .widthIn(min = 320.dp, max = 460.dp)
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() },
-                        onClick = {}
-                    ),
-                shape = RoundedCornerShape(POPUP_CARD_CORNER_RADIUS),
+                    .fillMaxSize()
+                    .imePadding(),
+                shape = RectangleShape,
                 color = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                shadowElevation = 8.dp
+                shadowElevation = 0.dp
             ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .wrapContentHeight()
-                        .padding(16.dp),
+                        .fillMaxSize()
+                        .padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 14.dp),
                     content = cardContent
                 )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                        onClick = ::requestDismiss
+                    )
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding(),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp, vertical = 24.dp)
+                        .widthIn(min = 320.dp, max = 440.dp)
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                        .clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() },
+                            onClick = {}
+                        ),
+                    shape = RoundedCornerShape(POPUP_CARD_CORNER_RADIUS),
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    shadowElevation = 8.dp
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .wrapContentHeight()
+                            .padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 14.dp),
+                        content = cardContent
+                    )
+                }
             }
         }
     }
@@ -654,7 +744,9 @@ private fun PopupTopBar(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(32.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -662,8 +754,8 @@ private fun PopupTopBar(
             modifier = Modifier.weight(1f)
         ) {
             ABdictLogoIcon(
-                size = 30.dp,
-                cornerRadius = 9.dp
+                size = 28.dp,
+                cornerRadius = 8.dp
             )
             Text(
                 text = stringResource(R.string.app_name),
@@ -679,7 +771,7 @@ private fun PopupTopBar(
             Box {
                 IconButton(
                     onClick = { menuExpanded = true },
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
@@ -821,7 +913,7 @@ private fun PopupTopBar(
 
             IconButton(
                 onClick = onClose,
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier.size(32.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
@@ -1038,22 +1130,31 @@ private fun CompactInlineSearchField(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PopupEntryDetails(
-    entry: DictionarySearchResult,
-    isSaved: Boolean,
+private fun PopupEntryDetailsList(
+    entries: List<DictionarySearchResult>,
+    dictionaries: List<DictionaryEntity>,
+    savedWordKeys: Set<String>,
     isReadOnlySelection: Boolean,
-    copiedFeedback: Boolean,
-    maxDefinitionHeight: Dp = 260.dp,
-    fillAvailableHeight: Boolean = false,
-    modifier: Modifier = Modifier,
-    onToggleSave: () -> Unit,
+    copiedEntryId: Long?,
+    onToggleSave: (DictionarySearchResult) -> Unit,
     onBwordClick: (String) -> Unit,
-    onCopyClick: () -> Unit,
-    onPronounceClick: () -> Unit,
-    onReplaceClick: () -> Unit
+    onCopyClick: (DictionarySearchResult) -> Unit,
+    onPronounceClick: (DictionarySearchResult, String?) -> Unit,
+    onReplaceClick: (DictionarySearchResult) -> Unit,
+    modifier: Modifier = Modifier,
+    maxDefinitionHeight: Dp = 260.dp,
+    fillAvailableHeight: Boolean = false
 ) {
+    val primaryEntry = entries.firstOrNull() ?: return
+    val scrollState = rememberScrollState()
+    val isScrollable = scrollState.canScrollForward || scrollState.canScrollBackward
+    val scrollbarAlpha by animateFloatAsState(
+        targetValue = if (scrollState.isScrollInProgress) 0.78f else 0.45f,
+        label = "definitionScrollbarAlpha"
+    )
+    val scrollbarColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = scrollbarAlpha)
+
     val outerModifier = if (fillAvailableHeight) {
         modifier.fillMaxSize()
     } else {
@@ -1062,197 +1163,49 @@ private fun PopupEntryDetails(
             .wrapContentHeight()
     }
     Column(modifier = outerModifier) {
-        val scrollModifier = if (fillAvailableHeight) {
+        val scrollContainerModifier = if (fillAvailableHeight) {
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
         } else {
             Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
                 .heightIn(max = maxDefinitionHeight)
-                .verticalScroll(rememberScrollState())
         }
-        Column(modifier = scrollModifier) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = entry.headword,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    entry.phonetic?.takeIf { it.isNotBlank() }?.let { phonetic ->
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.tertiaryContainer,
-                            modifier = Modifier.align(Alignment.CenterVertically)
-                        ) {
-                            Text(
-                                text = phonetic,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier.padding(start = 4.dp)
-                ) {
-                    IconButton(
-                        onClick = onCopyClick,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (copiedFeedback) Icons.Default.Check else Icons.Default.ContentCopy,
-                            contentDescription = stringResource(
-                                if (copiedFeedback) R.string.popup_copied_feedback else R.string.popup_copy_definition
-                            ),
-                            tint = if (copiedFeedback) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onPronounceClick,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = stringResource(R.string.cd_pronounce_word),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onToggleSave,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (isSaved) Icons.Filled.Star else Icons.Outlined.StarOutline,
-                            contentDescription = stringResource(
-                                if (isSaved) R.string.cd_remove_saved_word else R.string.cd_save_word
-                            ),
-                            tint = if (isSaved) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                entry.partOfSpeech?.takeIf { it.isNotBlank() }?.let { pos ->
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
-                    ) {
-                        Text(
-                            text = pos,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-                Text(
-                    text = entry.dictionaryTitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+        Column(
+            modifier = scrollContainerModifier
+                .verticalScrollbar(
+                    scrollState = scrollState,
+                    color = scrollbarColor,
+                    width = 3.5.dp,
+                    endPadding = 2.dp
                 )
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            val htmlBody = entry.definitionHtml?.takeIf { it.isNotBlank() }
-            val highlightBg = MaterialTheme.colorScheme.primaryContainer
-            val highlightFg = MaterialTheme.colorScheme.onPrimaryContainer
-
-            when {
-                htmlBody != null -> {
-                    BabylonHtmlText(
-                        html = htmlBody,
-                        onBwordClick = onBwordClick,
-                        style = MaterialTheme.typography.bodyMedium,
-                        textColor = MaterialTheme.colorScheme.onSurface,
-                        linkColor = MaterialTheme.colorScheme.primary
+                .verticalScroll(scrollState)
+                .padding(end = if (isScrollable) 10.dp else 0.dp)
+        ) {
+            entries.forEachIndexed { index, entry ->
+                if (index > 0) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 10.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                     )
                 }
-
-                !entry.matchedSnippet.isNullOrBlank() && entry.matchedSnippet.contains('[') -> {
-                    Text(
-                        text = rememberHighlightedFtsSnippet(
-                            snippet = entry.matchedSnippet,
-                            highlightBackground = highlightBg,
-                            highlightForeground = highlightFg
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                else -> {
-                    Text(
-                        text = entry.definition,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-
-            entry.examples?.takeIf { it.isNotBlank() }?.let { examples ->
-                Spacer(modifier = Modifier.height(6.dp))
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "“$examples”",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontStyle = FontStyle.Italic,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
-            }
-
-            entry.etymology?.takeIf { it.isNotBlank() }?.let { etym ->
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 6.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                )
-                Text(
-                    text = stringResource(R.string.etymology_prefix, etym),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                val isSaved = DictionaryViewModel.savedKey(
+                    entry.headword,
+                    entry.dictionaryTitle
+                ) in savedWordKeys
+                val entrySourceLanguage = dictionaries
+                    .firstOrNull { it.id == entry.dictionaryId }
+                    ?.sourceLanguage
+                PopupSingleEntryBlock(
+                    entry = entry,
+                    isSaved = isSaved,
+                    copiedFeedback = copiedEntryId == entry.id,
+                    onToggleSave = { onToggleSave(entry) },
+                    onBwordClick = onBwordClick,
+                    onCopyClick = { onCopyClick(entry) },
+                    onPronounceClick = { onPronounceClick(entry, entrySourceLanguage) }
                 )
             }
         }
@@ -1260,7 +1213,7 @@ private fun PopupEntryDetails(
         if (!isReadOnlySelection) {
             Spacer(modifier = Modifier.height(6.dp))
             Button(
-                onClick = onReplaceClick,
+                onClick = { onReplaceClick(primaryEntry) },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
@@ -1270,11 +1223,244 @@ private fun PopupEntryDetails(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = stringResource(R.string.popup_replace_text, entry.headword),
+                    text = stringResource(R.string.popup_replace_text, primaryEntry.headword),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+    }
+}
+
+/**
+ * Desenha uma barra de rolagem vertical fina e arredondada na lateral direita usando Compose nativo
+ * sempre que o conteúdo exceder a altura visível do contêiner (`canScrollForward || canScrollBackward`).
+ */
+private fun Modifier.verticalScrollbar(
+    scrollState: ScrollState,
+    color: Color,
+    width: Dp = 3.5.dp,
+    endPadding: Dp = 2.dp,
+    minThumbHeight: Dp = 24.dp
+): Modifier = drawWithContent {
+    drawContent()
+
+    val maxScroll = scrollState.maxValue
+    val canScroll = (scrollState.canScrollForward || scrollState.canScrollBackward) && maxScroll > 0
+    if (!canScroll || size.height <= 0f) return@drawWithContent
+
+    val viewportHeight = size.height
+    val totalContentHeight = viewportHeight + maxScroll.toFloat()
+    val thumbWidthPx = width.toPx()
+    val endPaddingPx = endPadding.toPx()
+    val thumbHeightPx = ((viewportHeight / totalContentHeight) * viewportHeight)
+        .coerceIn(minThumbHeight.toPx().coerceAtMost(viewportHeight), viewportHeight)
+    val scrollFraction = (scrollState.value.toFloat() / maxScroll.toFloat()).coerceIn(0f, 1f)
+    val thumbOffsetY = scrollFraction * (viewportHeight - thumbHeightPx)
+    val cornerRadius = CornerRadius(thumbWidthPx / 2f, thumbWidthPx / 2f)
+
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(
+            x = size.width - thumbWidthPx - endPaddingPx,
+            y = thumbOffsetY
+        ),
+        size = Size(width = thumbWidthPx, height = thumbHeightPx),
+        cornerRadius = cornerRadius
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PopupSingleEntryBlock(
+    entry: DictionarySearchResult,
+    isSaved: Boolean,
+    copiedFeedback: Boolean,
+    onToggleSave: () -> Unit,
+    onBwordClick: (String) -> Unit,
+    onCopyClick: () -> Unit,
+    onPronounceClick: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = entry.headword,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                entry.phonetic?.takeIf { it.isNotBlank() }?.let { phonetic ->
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    ) {
+                        Text(
+                            text = phonetic,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.padding(start = 4.dp)
+            ) {
+                IconButton(
+                    onClick = onCopyClick,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = if (copiedFeedback) Icons.Default.Check else Icons.Default.ContentCopy,
+                        contentDescription = stringResource(
+                            if (copiedFeedback) R.string.popup_copied_feedback else R.string.popup_copy_definition
+                        ),
+                        tint = if (copiedFeedback) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                IconButton(
+                    onClick = onPronounceClick,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                        contentDescription = stringResource(R.string.cd_pronounce_word),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                IconButton(
+                    onClick = onToggleSave,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isSaved) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                        contentDescription = stringResource(
+                            if (isSaved) R.string.cd_remove_saved_word else R.string.cd_save_word
+                        ),
+                        tint = if (isSaved) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(2.dp))
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            entry.partOfSpeech?.takeIf { it.isNotBlank() }?.let { pos ->
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
+                ) {
+                    Text(
+                        text = pos,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                }
+            }
+            Text(
+                text = entry.dictionaryTitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        val htmlBody = entry.definitionHtml?.takeIf { it.isNotBlank() }
+        val highlightBg = MaterialTheme.colorScheme.primaryContainer
+        val highlightFg = MaterialTheme.colorScheme.onPrimaryContainer
+
+        when {
+            htmlBody != null -> {
+                BabylonHtmlText(
+                    html = htmlBody,
+                    onBwordClick = onBwordClick,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textColor = MaterialTheme.colorScheme.onSurface,
+                    linkColor = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            !entry.matchedSnippet.isNullOrBlank() && entry.matchedSnippet.contains('[') -> {
+                Text(
+                    text = rememberHighlightedFtsSnippet(
+                        snippet = entry.matchedSnippet,
+                        highlightBackground = highlightBg,
+                        highlightForeground = highlightFg
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            else -> {
+                Text(
+                    text = entry.definition,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+
+        entry.examples?.takeIf { it.isNotBlank() }?.let { examples ->
+            Spacer(modifier = Modifier.height(6.dp))
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "“$examples”",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontStyle = FontStyle.Italic,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+            }
+        }
+
+        entry.etymology?.takeIf { it.isNotBlank() }?.let { etym ->
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 6.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
+            Text(
+                text = stringResource(R.string.etymology_prefix, etym),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -1510,5 +1696,212 @@ private fun PopupSamsungDexFreeformPreview() {
             onReplaceSelectedText = {},
             onDismiss = {}
         )
+    }
+}
+
+@Preview(
+    name = "Multi-Dictionary Scrollbar",
+    widthDp = 390,
+    heightDp = 820,
+    showBackground = true,
+    backgroundColor = 0xFFF5F1E6
+)
+@Composable
+private fun PopupMultiDictionaryScrollbarPreview() {
+    val sampleDictionaries = listOf(
+        DictionaryEntity(
+            id = 1L,
+            code = "oewn_2025_en",
+            title = "Open English WordNet 2025",
+            sourceLanguage = "en",
+            targetLanguage = "en",
+            entryCount = 135_909,
+            displayOrder = 0
+        ),
+        DictionaryEntity(
+            id = 2L,
+            code = "longman_en",
+            title = "Longman Dictionary",
+            sourceLanguage = "en",
+            targetLanguage = "en",
+            entryCount = 85_000,
+            displayOrder = 1
+        ),
+        DictionaryEntity(
+            id = 3L,
+            code = "babylon_en_pt",
+            title = "Babylon EN-PT",
+            sourceLanguage = "en",
+            targetLanguage = "pt",
+            entryCount = 62_000,
+            displayOrder = 2
+        )
+    )
+    DictExpressiveTheme(darkTheme = true, dynamicColor = false) {
+        PopupTranslateOverlay(
+            activeSection = PopupSection.SEARCH,
+            query = "bank",
+            savedWordsFilter = "",
+            dictionaries = sampleDictionaries,
+            selectedDictionaryId = null,
+            results = listOf(
+                DictionarySearchResult(
+                    id = 10L,
+                    dictionaryId = 1L,
+                    dictionaryTitle = "Open English WordNet 2025",
+                    dictionaryDisplayOrder = 0,
+                    headword = "bank",
+                    phonetic = "/bæŋk/",
+                    partOfSpeech = "noun",
+                    definition = "1. A financial institution that accepts deposits and channels the money into lending activities.\n2. Sloping land, especially the slope beside a body of water.",
+                    definitionHtml = null,
+                    examples = "He cashed a check at the bank before walking along the river bank.",
+                    synonyms = null,
+                    etymology = null,
+                    matchedSnippet = null,
+                    relevanceScore = -10.5
+                ),
+                DictionarySearchResult(
+                    id = 11L,
+                    dictionaryId = 2L,
+                    dictionaryTitle = "Longman Dictionary",
+                    dictionaryDisplayOrder = 1,
+                    headword = "bank",
+                    phonetic = "/bæŋk/",
+                    partOfSpeech = "noun",
+                    definition = "A business that keeps and lends money and provides other financial services to individuals and companies.",
+                    definitionHtml = null,
+                    examples = "I need to go to the bank during my lunch break.",
+                    synonyms = null,
+                    etymology = null,
+                    matchedSnippet = null,
+                    relevanceScore = -9.2
+                ),
+                DictionarySearchResult(
+                    id = 12L,
+                    dictionaryId = 3L,
+                    dictionaryTitle = "Babylon EN-PT",
+                    dictionaryDisplayOrder = 2,
+                    headword = "bank",
+                    phonetic = "/bæŋk/",
+                    partOfSpeech = "subst.",
+                    definition = "Banco; instituição financeira; margem de rio; depósito ou reserva.",
+                    definitionHtml = null,
+                    examples = null,
+                    synonyms = null,
+                    etymology = null,
+                    matchedSnippet = null,
+                    relevanceScore = -8.7
+                )
+            ),
+            savedWords = emptyList(),
+            totalSavedCount = 4,
+            savedWordKeys = emptySet(),
+            isSearching = false,
+            isReadOnlySelection = true,
+            dynamicColorEnabled = false,
+            cardOpacity = 1.0f,
+            isWindowBlurSupported = false,
+            isDesktopOrFreeform = false,
+            autoFocusSearchToken = 0L,
+            importStatus = ImportUiStatus(),
+            onSelectSection = {},
+            onQueryChange = {},
+            onSavedWordsFilterChange = {},
+            onSelectTermImmediate = {},
+            onToggleSaveWord = {},
+            onRemoveSavedWord = {},
+            onReopenSavedWord = {},
+            onSelectDictionary = {},
+            onDeleteDictionary = {},
+            onToggleDynamicColor = {},
+            onCardOpacityChange = {},
+            onImportUri = { _, _ -> },
+            onDismissImportMessage = {},
+            onCopyEntry = {},
+            onReplaceSelectedText = {},
+            onDismiss = {}
+        )
+    }
+}
+
+@Preview(
+    name = "DeX Embedded in Browser",
+    widthDp = 960,
+    heightDp = 640,
+    showBackground = true,
+    backgroundColor = 0xFFFFFFFF
+)
+@Composable
+private fun PopupDexEmbeddedInBrowserPreview() {
+    DictExpressiveTheme(darkTheme = true, dynamicColor = false) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            // Simula página web aberta no navegador no Samsung DeX por trás do overlay translúcido
+            Text(
+                text = "Samsung DeX Browser Article — The Library of Alexandria was one of the largest " +
+                    "and most significant libraries of the ancient world, attracting scholars from across " +
+                    "the Mediterranean. ".repeat(35),
+                style = MaterialTheme.typography.bodyLarge,
+                color = Color(0xFF1F2937),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(32.dp)
+            )
+            PopupTranslateOverlay(
+                activeSection = PopupSection.SEARCH,
+                query = "civilization",
+                savedWordsFilter = "",
+                dictionaries = emptyList(),
+                selectedDictionaryId = null,
+                results = listOf(
+                    DictionarySearchResult(
+                        id = 20L,
+                        dictionaryId = 1L,
+                        dictionaryTitle = "Open English WordNet 2025",
+                        headword = "civilization",
+                        phonetic = "/ˌsɪv.ə.laɪˈzeɪ.ʃən/",
+                        partOfSpeech = "noun",
+                        definition = "A society in an advanced state of social development, with complex legal, political, and cultural organizations.",
+                        definitionHtml = null,
+                        examples = "The ancient civilization of Alexandria built one of the greatest libraries of antiquity.",
+                        synonyms = null,
+                        etymology = null,
+                        matchedSnippet = null,
+                        relevanceScore = -9.4
+                    )
+                ),
+                savedWords = emptyList(),
+                totalSavedCount = 3,
+                savedWordKeys = emptySet(),
+                isSearching = false,
+                isReadOnlySelection = true,
+                dynamicColorEnabled = false,
+                cardOpacity = 1.0f,
+                isWindowBlurSupported = false,
+                isDesktopOrFreeform = true,
+                isEmbeddedInCallerTask = true,
+                autoFocusSearchToken = 0L,
+                importStatus = ImportUiStatus(),
+                onSelectSection = {},
+                onQueryChange = {},
+                onSavedWordsFilterChange = {},
+                onSelectTermImmediate = {},
+                onToggleSaveWord = {},
+                onRemoveSavedWord = {},
+                onReopenSavedWord = {},
+                onSelectDictionary = {},
+                onDeleteDictionary = {},
+                onToggleDynamicColor = {},
+                onCardOpacityChange = {},
+                onImportUri = { _, _ -> },
+                onDismissImportMessage = {},
+                onCopyEntry = {},
+                onReplaceSelectedText = {},
+                onDismiss = {}
+            )
+        }
     }
 }

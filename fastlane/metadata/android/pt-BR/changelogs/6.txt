@@ -1,0 +1,5 @@
+- Novo Catálogo de Dicionários Abertos integrado (Wiktionary, reader.dict e FreeDict) com tutorial opcional na primeira abertura e suporte a arquivos StarDict .tar.zst, .tar.xz, .tar.gz e .zip.
+- Interface traduzida para 19 idiomas acompanhando automaticamente o idioma do Android.
+- Ordenação de dicionários por arrastar e soltar e chave individual para ativar/desativar cada dicionário.
+- Destaque marca-texto colorido nas Palavras Salvas (com sorteio automático e seletor manual) e exportação para planilha CSV de 2 colunas.
+- Pop-up mais compacto com barra de rolagem lateral discreta e correção de exibição em navegadores no Samsung DeX.

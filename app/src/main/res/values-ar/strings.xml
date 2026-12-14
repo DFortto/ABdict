@@ -1,0 +1,156 @@
+<resources>
+    <!-- تكامل التطبيق والنظام -->
+    <string name="process_text_label">تعريف في ABdict</string>
+
+    <!-- التنقل والقائمة -->
+    <string name="nav_search">بحث</string>
+    <string name="nav_saved_words">المحفوظات</string>
+    <string name="nav_saved_words_with_count">المحفوظات (%1$d)</string>
+    <string name="nav_dictionaries">القواميس</string>
+    <string name="menu_more_options">خيارات إضافية</string>
+    <string name="menu_import_dictionary">استيراد قاموس (.bgl, .ld2, .tar.bz2)</string>
+    <string name="menu_toggle_dynamic_color">ألوان ديناميكية</string>
+    <string name="menu_card_opacity_label">عتامة البطاقة: %1$d%%</string>
+    <string name="menu_blur_fallback_hint" formatted="false">التمويه غير متاح — استخدام عتامة 100%</string>
+    <string name="menu_report_bug_feedback">الإبلاغ عن خطأ / ملاحظات</string>
+    <string name="menu_about">حول</string>
+    <string name="about_version_format">الإصدار %1$s</string>
+    <string name="about_developer_label">المطوّر</string>
+    <string name="about_origin_google_play">توزيع رسمي • Google Play</string>
+    <string name="about_origin_fdroid">توزيع رسمي • F-Droid</string>
+    <string name="about_origin_sideload">تثبيت محلي / Sideload</string>
+    <string name="about_signature_mismatch">توقيع حزمة غير رسمي أو معدّل</string>
+    <string name="about_builtin_dict_credit">القاموس المدمج: Open English WordNet 2025 (CC BY 4.0)</string>
+    <string name="about_close_button">إغلاق</string>
+    <string name="cd_close_popup">إغلاق النافذة المنبثقة</string>
+
+    <!-- نافذة الإبلاغ عن الأخطاء دون إنترنت -->
+    <string name="feedback_dialog_title">الإبلاغ عن خطأ / ملاحظات</string>
+    <string name="feedback_dialog_privacy_notice" formatted="false">يعمل ABdict دون إنترنت بنسبة 100%: لا يتم إرسال أي بيانات تلقائياً. يؤدي اختيار أحد الخيارات أدناه إلى فتح المتصفح أو تطبيق البريد ببيانات تقنية غير حساسة فقط (دون سجل البحث أو الكلمات المحفوظة أو أسماء الملفات الشخصية).</string>
+    <string name="feedback_preview_label">البيانات التقنية المضمّنة</string>
+    <string name="feedback_action_github">الإبلاغ على GitHub (موصى به)</string>
+    <string name="feedback_action_email">الإرسال عبر البريد الإلكتروني</string>
+    <string name="feedback_action_copy_info">نسخ معلومات الجهاز</string>
+    <string name="feedback_info_copied">تم نسخ معلومات الجهاز</string>
+    <string name="feedback_error_no_browser">لم يتم العثور على متصفح ويب على هذا الجهاز.</string>
+    <string name="feedback_error_no_email_app">لم يتم العثور على تطبيق بريد إلكتروني على هذا الجهاز.</string>
+
+    <!-- البحث وتصفية القواميس -->
+    <string name="search_placeholder">ابحث عن كلمات أو تعريفات (FTS5)…</string>
+    <string name="cd_clear_search">مسح البحث</string>
+    <string name="filter_all_dictionaries">الكل</string>
+    <string name="quick_suggestions_title">المدخلات المتاحة</string>
+
+    <!-- تفاصيل المدخل والإجراءات -->
+    <string name="cd_save_word">حفظ الكلمة في المفضلة</string>
+    <string name="cd_remove_saved_word">إزالة الكلمة من المفضلة</string>
+    <string name="cd_pronounce_word">نطق الكلمة</string>
+    <string name="tts_initializing">جارٍ تهيئة الصوت…</string>
+    <string name="tts_not_available">النطق الصوتي (TTS) غير متاح</string>
+    <string name="tts_language_unavailable">لغة الصوت غير متاحة على هذا الجهاز</string>
+    <string name="etymology_prefix">أصل الكلمة: %1$s</string>
+    <string name="popup_copy_definition">نسخ</string>
+    <string name="popup_copied_feedback">تم النسخ</string>
+    <string name="popup_replace_text">استبدال بـ «%1$s»</string>
+
+    <!-- حالات البحث الفارغة -->
+    <string name="popup_no_results_title">لم يتم العثور على نتائج</string>
+    <string name="popup_no_results_subtitle">لا توجد مطابقات في فهرس FTS5 لـ «%1$s».</string>
+
+    <!-- الكلمات المحفوظة -->
+    <string name="saved_words_search_placeholder">تصفية الكلمات المحفوظة…</string>
+    <string name="saved_words_empty_title">لا توجد كلمات محفوظة بعد</string>
+    <string name="saved_words_empty_subtitle">اضغط على أيقونة النجمة بجانب أي كلمة لحفظها هنا.</string>
+    <string name="saved_words_no_filter_matches">لا توجد كلمات محفوظة تطابق «%1$s».</string>
+    <string name="saved_word_date_label">حُفظت في %1$s</string>
+    <string name="cd_delete_saved_word">حذف الكلمة المحفوظة</string>
+
+    <!-- إدارة القواميس -->
+    <string name="dictionaries_import_button">استيراد .bgl أو .ld2 أو .tar.bz2 أو TSV</string>
+    <string name="dictionaries_empty_title">لا توجد قواميس مثبّتة</string>
+    <string name="dictionaries_empty_subtitle">استورد ملف قاموس Babylon (.bgl) أو Lingoes (.ld2) أو StarDict (.tar.bz2 / .ifo) أو TSV.</string>
+    <string name="dictionary_entry_count_format">%1$d مدخل • %2$s → %3$s</string>
+    <string name="cd_delete_dictionary">إزالة القاموس</string>
+    <string name="cd_reorder_dictionary">إعادة ترتيب القاموس</string>
+
+    <!-- WorkManager والاستيراد -->
+    <string name="work_import_enqueued">جارٍ تحضير استيراد القاموس…</string>
+    <string name="work_import_reading_metadata">جارٍ قراءة ترويسة القاموس…</string>
+    <string name="work_import_progress_batch">جارٍ استيراد «%1$s»: %2$d مدخل…</string>
+    <string name="work_import_optimizing_fts">جارٍ تحسين فهرس البحث FTS5…</string>
+    <string name="work_import_completed">اكتمل الاستيراد (تمت فهرسة %1$d مدخل في FTS5).</string>
+    <string name="work_import_error_open_uri">تعذر فتح ملف القاموس المحدد.</string>
+    <string name="work_import_error_generic">فشل استيراد القاموس: %1$s</string>
+    <string name="work_import_error_unknown">حدث خطأ غير متوقع أثناء استيراد القاموس.</string>
+    <string name="work_notification_channel_name">استيراد القواميس</string>
+    <string name="work_notification_title">جارٍ استيراد القاموس</string>
+    <string name="builtin_dict_indexing_start">جارٍ فهرسة القاموس الإنجليزي المدمج…</string>
+    <string name="builtin_dict_indexing_progress">جارٍ فهرسة القاموس الإنجليزي المدمج… %1$,d مدخل</string>
+    <string name="builtin_dict_indexing_progress_total">جارٍ فهرسة القاموس الإنجليزي المدمج… %1$,d / %2$,d</string>
+    <string name="builtin_dict_indexing_optimizing">جارٍ إنهاء فهرس البحث FTS5…</string>
+    <string name="builtin_dict_indexing_completed">Open English WordNet جاهز (%1$,d مدخل).</string>
+
+    <!-- FreeDict Online Catalog -->
+    <string name="dictionaries_download_free_button">تنزيل قواميس مجانية</string>
+    <string name="catalog_title">قواميس مجانية (FreeDict)</string>
+    <string name="cd_catalog_back">العودة إلى القواميس المثبتة</string>
+    <string name="cd_catalog_refresh">تحديث الدليل</string>
+    <string name="catalog_search_placeholder">التصفية حسب اللغة (الألمانية، الإسبانية…)</string>
+    <string name="catalog_loading">جارٍ تحميل دليل FreeDict…</string>
+    <string name="catalog_error_offline">تعذر تحميل دليل FreeDict. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.</string>
+    <string name="catalog_try_again">إعادة المحاولة</string>
+    <string name="catalog_no_matches">لا توجد قواميس تطابق «%1$s».</string>
+    <string name="catalog_section_popular">شائعة / اللغات الأكثر انتشاراً</string>
+    <string name="catalog_section_all">جميع القواميس</string>
+    <string name="catalog_entry_meta_format">%1$,d مدخل • %2$s MB</string>
+    <string name="catalog_status_installed">مثبّت</string>
+    <string name="catalog_action_download">تنزيل</string>
+    <string name="catalog_action_cancel">إلغاء</string>
+    <string name="catalog_downloading_title">جارٍ تنزيل %1$s…</string>
+    <string name="catalog_status_downloading">جارٍ التنزيل…</string>
+    <string name="catalog_status_downloading_percent">جارٍ التنزيل %1$d%%…</string>
+    <string name="catalog_status_indexing">جارٍ الاستخراج والفهرسة…</string>
+    <string name="catalog_status_indexing_count">جارٍ الفهرسة… %1$,d مدخل</string>
+    <string name="catalog_download_cancelled">تم إلغاء التنزيل.</string>
+    <string name="catalog_download_error">فشل التنزيل: %1$s</string>
+
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">تخطي</string>
+    <string name="onboarding_welcome_title">مرحباً بك في ABdict</string>
+    <string name="onboarding_welcome_subtitle">يعمل دون اتصال مع قاموس الإنجليزية المدمج. هل ترغب في تنزيل قواميس إضافية الآن؟</string>
+    <string name="onboarding_action_download_dictionaries">تنزيل قواميس مفتوحة وثنائية اللغة</string>
+    <string name="onboarding_catalog_title">اختر القواميس</string>
+    <string name="cd_onboarding_back">العودة إلى الترحيب</string>
+    <string name="onboarding_filter_all">الكل</string>
+    <string name="onboarding_filter_bilingual">ثنائي اللغة</string>
+    <string name="onboarding_filter_popular">الشائعة</string>
+    <string name="onboarding_offline_notice">يبدو أنك غير متصل بالإنترنت. تحقق من اتصالك لتنزيل المزيد من القواميس أو تخطَّ للبدء فوراً بالقاموس المدمج.</string>
+    <string name="onboarding_status_queued">في الانتظار</string>
+    <string name="onboarding_download_selected_count">تنزيل المحدد (%1$d)</string>
+    <string name="onboarding_continue_to_app">المتابعة إلى التطبيق</string>
+
+    <!-- Saved Words Highlighter -->
+    <string name="cd_highlight_word_color">لون التمييز</string>
+    <string name="highlight_color_yellow">أصفر</string>
+    <string name="highlight_color_green">أخضر</string>
+    <string name="highlight_color_blue">أزرق</string>
+    <string name="highlight_color_pink">وردي</string>
+    <string name="highlight_color_none">بلا لون</string>
+    <string name="cd_toggle_dictionary_enabled">تفعيل أو تعطيل %1$s</string>
+
+    <!-- Saved Words CSV Export -->
+    <string name="cd_export_saved_words_csv">تصدير الكلمات المحفوظة كملف CSV</string>
+    <string name="csv_header_word">الكلمة</string>
+    <string name="csv_header_meaning">المعنى</string>
+    <string name="saved_words_export_success">تم تصدير %1$d كلمة محفوظة إلى CSV.</string>
+    <string name="saved_words_export_error">تعذر تصدير ملف CSV.</string>
+    <string name="saved_words_export_empty">لا توجد كلمات محفوظة لتصديرها.</string>
+
+    <!-- Multi-Source Dictionary Catalog -->
+    <string name="catalog_title_multi_source">دليل القواميس المفتوحة</string>
+    <string name="catalog_loading_multi_source">جارٍ تحميل دليل القواميس…</string>
+    <string name="catalog_filter_monolingual">أحادي اللغة</string>
+    <string name="catalog_partial_source_warning">تعذر الوصول إلى %1$s الآن؛ يتم عرض المصادر المتاحة.</string>
+    <string name="catalog_size_mb_format">%1$s MB</string>
+    <string name="catalog_entry_count_only_format">%1$,d مدخل</string>
+</resources>

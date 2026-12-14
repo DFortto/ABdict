@@ -1,0 +1,156 @@
+<resources>
+    <!-- অ্যাপ ও সিস্টেম সংযোগ -->
+    <string name="process_text_label">ABdict-এ খুঁজুন</string>
+
+    <!-- নেভিগেশন ও মেনু -->
+    <string name="nav_search">অনুসন্ধান</string>
+    <string name="nav_saved_words">সংরক্ষিত</string>
+    <string name="nav_saved_words_with_count">সংরক্ষিত (%1$d)</string>
+    <string name="nav_dictionaries">অভিধান</string>
+    <string name="menu_more_options">আরও বিকল্প</string>
+    <string name="menu_import_dictionary">অভিধান আমদানি (.bgl, .ld2, .tar.bz2)</string>
+    <string name="menu_toggle_dynamic_color">ডাইনামিক রঙ</string>
+    <string name="menu_card_opacity_label">কার্ডের অস্বচ্ছতা: %1$d%%</string>
+    <string name="menu_blur_fallback_hint" formatted="false">ব্লার উপলব্ধ নয় — 100% অস্বচ্ছ ব্যবহৃত হচ্ছে</string>
+    <string name="menu_report_bug_feedback">বাগ রিপোর্ট / মতামত</string>
+    <string name="menu_about">সম্পর্কে</string>
+    <string name="about_version_format">সংস্করণ %1$s</string>
+    <string name="about_developer_label">ডেভেলপার</string>
+    <string name="about_origin_google_play">অফিশিয়াল বিতরণ • Google Play</string>
+    <string name="about_origin_fdroid">অফিশিয়াল বিতরণ • F-Droid</string>
+    <string name="about_origin_sideload">স্থানীয় / সাইডলোড ইনস্টলেশন</string>
+    <string name="about_signature_mismatch">অনানুষ্ঠানিক বা পরিবর্তিত প্যাকেজ স্বাক্ষর</string>
+    <string name="about_builtin_dict_credit">অন্তর্নির্মিত অভিধান: Open English WordNet 2025 (CC BY 4.0)</string>
+    <string name="about_close_button">বন্ধ করুন</string>
+    <string name="cd_close_popup">পপ-আপ বন্ধ করুন</string>
+
+    <!-- অফলাইন বাগ রিপোর্ট ডায়ালগ -->
+    <string name="feedback_dialog_title">বাগ রিপোর্ট / মতামত</string>
+    <string name="feedback_dialog_privacy_notice" formatted="false">ABdict ১০০% অফলাইন: কোনো ডেটা স্বয়ংক্রিয়ভাবে পাঠানো হয় না। নিচের বিকল্প বাছলে কেবল অ-সংবেদনশীল প্রযুক্তিগত মেটাডেটা সহ ব্রাউজার বা ইমেইল অ্যাপ খুলবে (কখনও অনুসন্ধানের শব্দ, সংরক্ষিত শব্দ বা ব্যক্তিগত ফাইলের নাম নয়)।</string>
+    <string name="feedback_preview_label">অন্তর্ভুক্ত প্রযুক্তিগত মেটাডেটা</string>
+    <string name="feedback_action_github">GitHub-এ রিপোর্ট করুন (সুপারিশকৃত)</string>
+    <string name="feedback_action_email">ইমেইলে পাঠান</string>
+    <string name="feedback_action_copy_info">ডিভাইস তথ্য কপি করুন</string>
+    <string name="feedback_info_copied">ডিভাইস তথ্য কপি হয়েছে</string>
+    <string name="feedback_error_no_browser">এই ডিভাইসে কোনো ওয়েব ব্রাউজার পাওয়া যায়নি।</string>
+    <string name="feedback_error_no_email_app">এই ডিভাইসে কোনো ইমেইল অ্যাপ পাওয়া যায়নি।</string>
+
+    <!-- অনুসন্ধান ও ফিল্টার -->
+    <string name="search_placeholder">শব্দ বা সংজ্ঞা খুঁজুন (FTS5)…</string>
+    <string name="cd_clear_search">অনুসন্ধান মুছুন</string>
+    <string name="filter_all_dictionaries">সব</string>
+    <string name="quick_suggestions_title">উপলব্ধ ভুক্তি</string>
+
+    <!-- শব্দের বিবরণ ও কাজ -->
+    <string name="cd_save_word">প্রিয় তালিকায় শব্দ সংরক্ষণ করুন</string>
+    <string name="cd_remove_saved_word">প্রিয় তালিকা থেকে শব্দ সরান</string>
+    <string name="cd_pronounce_word">শব্দ উচ্চারণ করুন</string>
+    <string name="tts_initializing">কণ্ঠস্বর প্রস্তুত হচ্ছে…</string>
+    <string name="tts_not_available">TTS উপলব্ধ নয়</string>
+    <string name="tts_language_unavailable">এই ডিভাইসে এই ভাষার কণ্ঠস্বর উপলব্ধ নয়</string>
+    <string name="etymology_prefix">ব্যুৎপত্তি: %1$s</string>
+    <string name="popup_copy_definition">কপি</string>
+    <string name="popup_copied_feedback">কপি হয়েছে</string>
+    <string name="popup_replace_text">“%1$s” দিয়ে প্রতিস্থাপন করুন</string>
+
+    <!-- খালি অনুসন্ধান অবস্থা -->
+    <string name="popup_no_results_title">কোনো ভুক্তি পাওয়া যায়নি</string>
+    <string name="popup_no_results_subtitle">“%1$s”-এর জন্য FTS5 সূচিতে কোনো মিল পাওয়া যায়নি।</string>
+
+    <!-- সংরক্ষিত শব্দ -->
+    <string name="saved_words_search_placeholder">সংরক্ষিত শব্দ ফিল্টার করুন…</string>
+    <string name="saved_words_empty_title">এখনও কোনো শব্দ সংরক্ষিত নেই</string>
+    <string name="saved_words_empty_subtitle">দ্রুত দেখার জন্য যেকোনো শব্দের পাশের তারকা আইকনে ট্যাপ করুন।</string>
+    <string name="saved_words_no_filter_matches">“%1$s”-এর সাথে মিলে এমন কোনো সংরক্ষিত শব্দ নেই।</string>
+    <string name="saved_word_date_label">সংরক্ষিত: %1$s</string>
+    <string name="cd_delete_saved_word">সংরক্ষিত শব্দ মুছুন</string>
+
+    <!-- অভিধান ব্যবস্থাপনা -->
+    <string name="dictionaries_import_button">.bgl, .ld2, .tar.bz2 বা TSV আমদানি করুন</string>
+    <string name="dictionaries_empty_title">কোনো অভিধান ইনস্টল নেই</string>
+    <string name="dictionaries_empty_subtitle">Babylon (.bgl), Lingoes (.ld2), StarDict (.tar.bz2 / .ifo) বা TSV অভিধান ফাইল আমদানি করুন।</string>
+    <string name="dictionary_entry_count_format">%1$d ভুক্তি • %2$s → %3$s</string>
+    <string name="cd_delete_dictionary">অভিধান সরান</string>
+    <string name="cd_reorder_dictionary">অভিধানের ক্রম পরিবর্তন করুন</string>
+
+    <!-- WorkManager ও আমদানি -->
+    <string name="work_import_enqueued">অভিধান আমদানির প্রস্তুতি চলছে…</string>
+    <string name="work_import_reading_metadata">অভিধানের হেডার পড়া হচ্ছে…</string>
+    <string name="work_import_progress_batch">“%1$s” আমদানি হচ্ছে: %2$d ভুক্তি…</string>
+    <string name="work_import_optimizing_fts">FTS5 অনুসন্ধান সূচি অপ্টিমাইজ হচ্ছে…</string>
+    <string name="work_import_completed">আমদানি সম্পন্ন (%1$d ভুক্তি FTS5-এ সূচিবদ্ধ)।</string>
+    <string name="work_import_error_open_uri">নির্বাচিত অভিধান ফাইল খোলা যায়নি।</string>
+    <string name="work_import_error_generic">অভিধান আমদানি ব্যর্থ: %1$s</string>
+    <string name="work_import_error_unknown">অভিধান আমদানির সময় অপ্রত্যাশিত ত্রুটি ঘটেছে।</string>
+    <string name="work_notification_channel_name">অভিধান আমদানি</string>
+    <string name="work_notification_title">অভিধান আমদানি হচ্ছে</string>
+    <string name="builtin_dict_indexing_start">অন্তর্নির্মিত ইংরেজি অভিধান সূচিবদ্ধ হচ্ছে…</string>
+    <string name="builtin_dict_indexing_progress">অন্তর্নির্মিত ইংরেজি অভিধান সূচিবদ্ধ হচ্ছে… %1$,d ভুক্তি</string>
+    <string name="builtin_dict_indexing_progress_total">অন্তর্নির্মিত ইংরেজি অভিধান সূচিবদ্ধ হচ্ছে… %1$,d / %2$,d</string>
+    <string name="builtin_dict_indexing_optimizing">FTS5 অনুসন্ধান সূচি চূড়ান্ত হচ্ছে…</string>
+    <string name="builtin_dict_indexing_completed">Open English WordNet প্রস্তুত (%1$,d ভুক্তি)।</string>
+
+    <!-- FreeDict Online Catalog -->
+    <string name="dictionaries_download_free_button">বিনামূল্যে অভিধান ডাউনলোড করুন</string>
+    <string name="catalog_title">বিনামূল্যের অভিধান (FreeDict)</string>
+    <string name="cd_catalog_back">ইনস্টল করা অভিধানে ফিরে যান</string>
+    <string name="cd_catalog_refresh">ক্যাটালগ রিফ্রেশ করুন</string>
+    <string name="catalog_search_placeholder">ভাষা অনুযায়ী খুঁজুন (জার্মান, স্প্যানিশ…)</string>
+    <string name="catalog_loading">FreeDict ক্যাটালগ লোড হচ্ছে…</string>
+    <string name="catalog_error_offline">FreeDict ক্যাটালগ লোড করা যায়নি। আপনার ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</string>
+    <string name="catalog_try_again">আবার চেষ্টা করুন</string>
+    <string name="catalog_no_matches">“%1$s”-এর সাথে কোনো অভিধান মেলেনি।</string>
+    <string name="catalog_section_popular">জনপ্রিয় / সর্বাধিক প্রচলিত ভাষা</string>
+    <string name="catalog_section_all">সব অভিধান</string>
+    <string name="catalog_entry_meta_format">%1$,d ভুক্তি • %2$s MB</string>
+    <string name="catalog_status_installed">ইনস্টল করা</string>
+    <string name="catalog_action_download">ডাউনলোড</string>
+    <string name="catalog_action_cancel">বাতিল</string>
+    <string name="catalog_downloading_title">%1$s ডাউনলোড হচ্ছে…</string>
+    <string name="catalog_status_downloading">ডাউনলোড হচ্ছে…</string>
+    <string name="catalog_status_downloading_percent">ডাউনলোড হচ্ছে %1$d%%…</string>
+    <string name="catalog_status_indexing">এক্সট্র্যাক্ট ও ইনডেক্স হচ্ছে…</string>
+    <string name="catalog_status_indexing_count">ইনডেক্স হচ্ছে… %1$,d ভুক্তি</string>
+    <string name="catalog_download_cancelled">ডাউনলোড বাতিল করা হয়েছে।</string>
+    <string name="catalog_download_error">ডাউনলোড ব্যর্থ হয়েছে: %1$s</string>
+
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">এড়িয়ে যান</string>
+    <string name="onboarding_welcome_title">ABdict-এ স্বাগতম</string>
+    <string name="onboarding_welcome_subtitle">অন্তর্নির্মিত ইংরেজি অভিধানসহ অফলাইনে কাজ করে। আপনি কি এখন অতিরিক্ত অভিধান ডাউনলোড করতে চান?</string>
+    <string name="onboarding_action_download_dictionaries">ওপেন ও দ্বিভাষিক অভিধান ডাউনলোড করুন</string>
+    <string name="onboarding_catalog_title">অভিধান নির্বাচন করুন</string>
+    <string name="cd_onboarding_back">স্বাগতম স্ক্রিনে ফিরে যান</string>
+    <string name="onboarding_filter_all">সব</string>
+    <string name="onboarding_filter_bilingual">দ্বিভাষিক</string>
+    <string name="onboarding_filter_popular">জনপ্রিয়</string>
+    <string name="onboarding_offline_notice">আপনি অফলাইনে আছেন বলে মনে হচ্ছে। আরও অভিধান ডাউনলোড করতে সংযোগ পরীক্ষা করুন, অথবা অন্তর্নির্মিত অফলাইন অভিধান দিয়ে শুরু করতে এড়িয়ে যান।</string>
+    <string name="onboarding_status_queued">অপেক্ষমান</string>
+    <string name="onboarding_download_selected_count">নির্বাচিত ডাউনলোড করুন (%1$d)</string>
+    <string name="onboarding_continue_to_app">অ্যাপে যান</string>
+
+    <!-- Saved Words Highlighter -->
+    <string name="cd_highlight_word_color">হাইলাইট রঙ</string>
+    <string name="highlight_color_yellow">হলুদ</string>
+    <string name="highlight_color_green">সবুজ</string>
+    <string name="highlight_color_blue">নীল</string>
+    <string name="highlight_color_pink">গোলাপি</string>
+    <string name="highlight_color_none">কোনোটি নয়</string>
+    <string name="cd_toggle_dictionary_enabled">%1$s সক্রিয় বা নিষ্ক্রিয় করুন</string>
+
+    <!-- Saved Words CSV Export -->
+    <string name="cd_export_saved_words_csv">সংরক্ষিত শব্দগুলো CSV হিসেবে রপ্তানি করুন</string>
+    <string name="csv_header_word">শব্দ</string>
+    <string name="csv_header_meaning">অর্থ</string>
+    <string name="saved_words_export_success">%1$dটি সংরক্ষিত শব্দ CSV-তে রপ্তানি হয়েছে।</string>
+    <string name="saved_words_export_error">CSV ফাইল রপ্তানি করা যায়নি।</string>
+    <string name="saved_words_export_empty">রপ্তানি করার মতো কোনো সংরক্ষিত শব্দ নেই।</string>
+
+    <!-- Multi-Source Dictionary Catalog -->
+    <string name="catalog_title_multi_source">ওপেন অভিধান ক্যাটালগ</string>
+    <string name="catalog_loading_multi_source">অভিধান ক্যাটালগ লোড হচ্ছে…</string>
+    <string name="catalog_filter_monolingual">একভাষিক</string>
+    <string name="catalog_partial_source_warning">এই মুহূর্তে %1$s-এ পৌঁছানো যায়নি; উপলব্ধ উৎসগুলো দেখানো হচ্ছে।</string>
+    <string name="catalog_size_mb_format">%1$s MB</string>
+    <string name="catalog_entry_count_only_format">%1$,d ভুক্তি</string>
+</resources>

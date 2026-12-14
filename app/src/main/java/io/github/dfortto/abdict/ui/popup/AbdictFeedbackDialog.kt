@@ -62,6 +62,10 @@ fun AbdictFeedbackDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val previewLabel = stringResource(R.string.feedback_preview_label)
+    val infoCopiedText = stringResource(R.string.feedback_info_copied)
+    val errorNoBrowserText = stringResource(R.string.feedback_error_no_browser)
+    val errorNoEmailAppText = stringResource(R.string.feedback_error_no_email_app)
     val diagnosticInfo = remember(context, dictionaries) {
         FeedbackReportBuilder.collectDiagnostics(context, dictionaries)
     }
@@ -169,7 +173,7 @@ fun AbdictFeedbackDialog(
                             }.onFailure {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.feedback_error_no_browser),
+                                    errorNoBrowserText,
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -207,7 +211,7 @@ fun AbdictFeedbackDialog(
                             }.onFailure {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.feedback_error_no_email_app),
+                                    errorNoEmailAppText,
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -227,12 +231,15 @@ fun AbdictFeedbackDialog(
                         onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             clipboard.setPrimaryClip(
-                                ClipData.newPlainText("ABdict Device Info", deviceInfoBlock)
+                                ClipData.newPlainText(
+                                    previewLabel,
+                                    deviceInfoBlock
+                                )
                             )
                             copiedState = true
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.feedback_info_copied),
+                                infoCopiedText,
                                 Toast.LENGTH_SHORT
                             ).show()
                         },

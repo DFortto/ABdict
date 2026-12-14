@@ -28,8 +28,7 @@
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 
-# 5. Suprime avisos de codecs opcionais não empacotados do Apache Commons Compress
--dontwarn org.tukaani.xz.**
--dontwarn com.github.luben.zstd.**
+# 5. Preserva classes JNI do Zstandard (com.github.luben:zstd-jni) e suprime codecs não empacotados
+-keep class com.github.luben.zstd.** { *; }
 -dontwarn org.brotli.dec.**
 -dontwarn SevenZip.**

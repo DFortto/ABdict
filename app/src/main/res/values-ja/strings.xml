@@ -1,0 +1,156 @@
+<resources>
+    <!-- システム連携 -->
+    <string name="process_text_label">ABdictで調べる</string>
+
+    <!-- ナビゲーションとメニュー -->
+    <string name="nav_search">検索</string>
+    <string name="nav_saved_words">保存済み</string>
+    <string name="nav_saved_words_with_count">保存済み (%1$d)</string>
+    <string name="nav_dictionaries">辞書</string>
+    <string name="menu_more_options">その他のオプション</string>
+    <string name="menu_import_dictionary">辞書をインポート (.bgl, .ld2, .tar.bz2)</string>
+    <string name="menu_toggle_dynamic_color">ダイナミックカラー</string>
+    <string name="menu_card_opacity_label">カードの不透明度: %1$d%%</string>
+    <string name="menu_blur_fallback_hint" formatted="false">ぼかし利用不可 — 100%不透明を使用</string>
+    <string name="menu_report_bug_feedback">バグ報告 / フィードバック</string>
+    <string name="menu_about">アプリについて</string>
+    <string name="about_version_format">バージョン %1$s</string>
+    <string name="about_developer_label">開発者</string>
+    <string name="about_origin_google_play">公式配布 • Google Play</string>
+    <string name="about_origin_fdroid">公式配布 • F-Droid</string>
+    <string name="about_origin_sideload">ローカル / サイドロードインストール</string>
+    <string name="about_signature_mismatch">非公式または改変されたパッケージ署名</string>
+    <string name="about_builtin_dict_credit">内蔵辞書: Open English WordNet 2025 (CC BY 4.0)</string>
+    <string name="about_close_button">閉じる</string>
+    <string name="cd_close_popup">ポップアップを閉じる</string>
+
+    <!-- オフラインのバグ報告ダイアログ -->
+    <string name="feedback_dialog_title">バグ報告 / フィードバック</string>
+    <string name="feedback_dialog_privacy_notice" formatted="false">ABdictは100%オフラインです。データが自動送信されることはありません。下の操作を行うと、機密性のない技術メタデータのみを入力した状態でブラウザまたはメールアプリが開きます（検索履歴、保存済み単語、個人ファイル名は含まれません）。</string>
+    <string name="feedback_preview_label">含まれる技術メタデータ</string>
+    <string name="feedback_action_github">GitHubで報告（推奨）</string>
+    <string name="feedback_action_email">メールで送信</string>
+    <string name="feedback_action_copy_info">端末情報をコピー</string>
+    <string name="feedback_info_copied">端末情報をコピーしました</string>
+    <string name="feedback_error_no_browser">この端末にWebブラウザが見つかりません。</string>
+    <string name="feedback_error_no_email_app">この端末にメールアプリが見つかりません。</string>
+
+    <!-- 検索と辞書フィルター -->
+    <string name="search_placeholder">単語や定義を検索 (FTS5)…</string>
+    <string name="cd_clear_search">検索をクリア</string>
+    <string name="filter_all_dictionaries">すべて</string>
+    <string name="quick_suggestions_title">利用可能な見出し語</string>
+
+    <!-- 語義詳細とアクション -->
+    <string name="cd_save_word">単語をお気に入りに保存</string>
+    <string name="cd_remove_saved_word">お気に入りから削除</string>
+    <string name="cd_pronounce_word">単語を発音</string>
+    <string name="tts_initializing">音声を初期化しています…</string>
+    <string name="tts_not_available">音声読み上げを利用できません</string>
+    <string name="tts_language_unavailable">この端末では音声言語を利用できません</string>
+    <string name="etymology_prefix">語源: %1$s</string>
+    <string name="popup_copy_definition">コピー</string>
+    <string name="popup_copied_feedback">コピーしました</string>
+    <string name="popup_replace_text">「%1$s」に置換</string>
+
+    <!-- 検索結果なし -->
+    <string name="popup_no_results_title">一致する項目がありません</string>
+    <string name="popup_no_results_subtitle">FTS5インデックスに「%1$s」の一致が見つかりませんでした。</string>
+
+    <!-- 保存済み単語 -->
+    <string name="saved_words_search_placeholder">保存済みの単語を絞り込む…</string>
+    <string name="saved_words_empty_title">保存済みの単語はまだありません</string>
+    <string name="saved_words_empty_subtitle">単語の横にある星アイコンをタップして保存できます。</string>
+    <string name="saved_words_no_filter_matches">「%1$s」に一致する保存済み単語がありません。</string>
+    <string name="saved_word_date_label">保存日: %1$s</string>
+    <string name="cd_delete_saved_word">保存済み単語を削除</string>
+
+    <!-- 辞書管理 -->
+    <string name="dictionaries_import_button">.bgl, .ld2, .tar.bz2 または TSV をインポート</string>
+    <string name="dictionaries_empty_title">辞書がインストールされていません</string>
+    <string name="dictionaries_empty_subtitle">Babylon (.bgl)、Lingoes (.ld2)、StarDict (.tar.bz2 / .ifo)、または TSV 辞書ファイルをインポートしてください。</string>
+    <string name="dictionary_entry_count_format">%1$d 件 • %2$s → %3$s</string>
+    <string name="cd_delete_dictionary">辞書を削除</string>
+    <string name="cd_reorder_dictionary">辞書の並び順を変更</string>
+
+    <!-- WorkManager とインポート通知 -->
+    <string name="work_import_enqueued">辞書のインポートを準備しています…</string>
+    <string name="work_import_reading_metadata">辞書のヘッダーを読み込んでいます…</string>
+    <string name="work_import_progress_batch">「%1$s」をインポート中: %2$d 件…</string>
+    <string name="work_import_optimizing_fts">FTS5検索インデックスを最適化しています…</string>
+    <string name="work_import_completed">インポート完了（%1$d 件をFTS5に登録）。</string>
+    <string name="work_import_error_open_uri">選択した辞書ファイルを開けませんでした。</string>
+    <string name="work_import_error_generic">辞書のインポートに失敗しました: %1$s</string>
+    <string name="work_import_error_unknown">辞書のインポート中に予期しないエラーが発生しました。</string>
+    <string name="work_notification_channel_name">辞書のインポート</string>
+    <string name="work_notification_title">辞書をインポート中</string>
+    <string name="builtin_dict_indexing_start">内蔵英語辞書をインデックス作成中…</string>
+    <string name="builtin_dict_indexing_progress">内蔵英語辞書をインデックス作成中… %1$,d 件</string>
+    <string name="builtin_dict_indexing_progress_total">内蔵英語辞書をインデックス作成中… %1$,d / %2$,d</string>
+    <string name="builtin_dict_indexing_optimizing">FTS5検索インデックスを仕上げています…</string>
+    <string name="builtin_dict_indexing_completed">Open English WordNet の準備が完了しました（%1$,d 件）。</string>
+
+    <!-- FreeDict Online Catalog -->
+    <string name="dictionaries_download_free_button">無料辞書をダウンロード</string>
+    <string name="catalog_title">無料辞書カタログ (FreeDict)</string>
+    <string name="cd_catalog_back">インストール済み辞書に戻る</string>
+    <string name="cd_catalog_refresh">カタログを更新</string>
+    <string name="catalog_search_placeholder">言語で絞り込む（ドイツ語、スペイン語…）</string>
+    <string name="catalog_loading">FreeDictカタログを読み込み中…</string>
+    <string name="catalog_error_offline">FreeDictカタログを読み込めませんでした。インターネット接続を確認してもう一度お試しください。</string>
+    <string name="catalog_try_again">再試行</string>
+    <string name="catalog_no_matches">「%1$s」に一致する辞書はありません。</string>
+    <string name="catalog_section_popular">人気 / 主要言語</string>
+    <string name="catalog_section_all">すべての辞書</string>
+    <string name="catalog_entry_meta_format">%1$,d 項目 • %2$s MB</string>
+    <string name="catalog_status_installed">インストール済</string>
+    <string name="catalog_action_download">ダウンロード</string>
+    <string name="catalog_action_cancel">キャンセル</string>
+    <string name="catalog_downloading_title">%1$s をダウンロード中…</string>
+    <string name="catalog_status_downloading">ダウンロード中…</string>
+    <string name="catalog_status_downloading_percent">ダウンロード中 %1$d%%…</string>
+    <string name="catalog_status_indexing">展開・インデックス作成中…</string>
+    <string name="catalog_status_indexing_count">インデックス作成中… %1$,d 件</string>
+    <string name="catalog_download_cancelled">ダウンロードをキャンセルしました。</string>
+    <string name="catalog_download_error">ダウンロードに失敗しました: %1$s</string>
+
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">スキップ</string>
+    <string name="onboarding_welcome_title">ABdict へようこそ</string>
+    <string name="onboarding_welcome_subtitle">内蔵の英語辞書ですぐにオフライン利用できます。追加の辞書を今ダウンロードしますか？</string>
+    <string name="onboarding_action_download_dictionaries">オープン・対訳辞書をダウンロード</string>
+    <string name="onboarding_catalog_title">辞書を選択</string>
+    <string name="cd_onboarding_back">ようこそ画面に戻る</string>
+    <string name="onboarding_filter_all">すべて</string>
+    <string name="onboarding_filter_bilingual">対訳</string>
+    <string name="onboarding_filter_popular">人気</string>
+    <string name="onboarding_offline_notice">オフラインのようです。接続を確認して再試行するか、スキップして内蔵の英語辞書ですぐに開始できます。</string>
+    <string name="onboarding_status_queued">待機中</string>
+    <string name="onboarding_download_selected_count">選択をダウンロード (%1$d)</string>
+    <string name="onboarding_continue_to_app">アプリへ進む</string>
+
+    <!-- Saved Words Highlighter -->
+    <string name="cd_highlight_word_color">ハイライトの色</string>
+    <string name="highlight_color_yellow">黄</string>
+    <string name="highlight_color_green">緑</string>
+    <string name="highlight_color_blue">青</string>
+    <string name="highlight_color_pink">ピンク</string>
+    <string name="highlight_color_none">なし</string>
+    <string name="cd_toggle_dictionary_enabled">%1$s を有効または無効にする</string>
+
+    <!-- Saved Words CSV Export -->
+    <string name="cd_export_saved_words_csv">保存した単語をCSVで書き出す</string>
+    <string name="csv_header_word">単語</string>
+    <string name="csv_header_meaning">意味</string>
+    <string name="saved_words_export_success">%1$d件の保存した単語をCSVに書き出しました。</string>
+    <string name="saved_words_export_error">CSVファイルを書き出せませんでした。</string>
+    <string name="saved_words_export_empty">書き出す単語がありません。</string>
+
+    <!-- Multi-Source Dictionary Catalog -->
+    <string name="catalog_title_multi_source">オープン辞書カタログ</string>
+    <string name="catalog_loading_multi_source">辞書カタログを読み込み中…</string>
+    <string name="catalog_filter_monolingual">単一言語</string>
+    <string name="catalog_partial_source_warning">%1$s に接続できませんでした。利用可能なソースを表示しています。</string>
+    <string name="catalog_size_mb_format">%1$s MB</string>
+    <string name="catalog_entry_count_only_format">%1$,d 項目</string>
+</resources>

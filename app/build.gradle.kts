@@ -26,8 +26,8 @@ android {
         applicationId = "io.github.dfortto.abdict"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.0.5"
 
         val supportEmail = keystoreProperties.getProperty("supportEmail", "")
             .trim()
@@ -116,11 +116,15 @@ dependencies {
     implementation(libs.androidx.sqlite.bundled)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.apache.commons.compress)
+    implementation(libs.tukaani.xz)
+    // Descompactador Zstandard open-source (BSD-2-Clause) para pacotes .tar.zst (Wiktionary StarDict)
+    implementation("com.github.luben:zstd-jni:${libs.versions.zstdJni.get()}@aar")
 
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation("com.github.luben:zstd-jni:${libs.versions.zstdJni.get()}")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

@@ -7,16 +7,18 @@ SourceCode: https://github.com/DFortto/ABdict
 IssueTracker: https://github.com/DFortto/ABdict/issues
 Summary: Lightweight, open-source offline pop-up dictionary
 Description: |-
-  ABdict is an instant, lightweight, and completely ad-free offline pop-up dictionary for Android.
-  It opens as a translucent floating Material You card over any app when invoked from Android's text selection menu (ACTION_PROCESS_TEXT).
+  ABdict is an instant, lightweight, and completely ad-free offline-first pop-up dictionary for Android.
+  It opens as a compact floating Material You card over any app when invoked from Android's text selection menu (ACTION_PROCESS_TEXT).
 
   Features:
-  * 100% offline with zero network permissions.
+  * Offline-first & private: zero ads, zero analytics, zero trackers; internet is used strictly on demand only if you open the optional Open Dictionary Catalog.
   * Built-in Open English WordNet 2025 dictionary (135,909 entries, CC BY 4.0).
+  * Built-in Open Dictionary Catalog (Wiktionary, reader.dict, FreeDict) for downloading bilingual and monolingual offline dictionaries.
   * Native offline audio pronunciation via Android Text-to-Speech.
-  * Import offline dictionaries (Babylon .bgl, Lingoes .ld2, StarDict, .tsv).
+  * Import offline dictionaries (Babylon .bgl, Lingoes .ld2, StarDict .tar.zst/.tar.xz/.tar.bz2/.tar.gz/.zip, .tsv).
+  * Custom drag-and-drop dictionary priority order and individual enable/disable toggles.
   * Ultra-fast SQLite FTS5 local search.
-  * Saved words (Favorites), tablet responsiveness, and Samsung DeX / freeform window support.
+  * Saved words with color highlights, 2-column CSV export, 19-language UI, tablet responsiveness, and Samsung DeX support.
 
 RepoType: git
 Repo: https://github.com/DFortto/ABdict.git
@@ -36,7 +38,14 @@ Builds:
     gradle:
       - yes
 
+  - versionName: 1.0.5
+    versionCode: 6
+    commit: v1.0.5
+    subdir: app
+    gradle:
+      - yes
+
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.0.4
-CurrentVersionCode: 5
+CurrentVersion: 1.0.5
+CurrentVersionCode: 6

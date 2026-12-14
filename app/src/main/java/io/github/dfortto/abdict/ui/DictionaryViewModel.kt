@@ -15,14 +15,26 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import io.github.dfortto.abdict.DictionaryApplication
 import io.github.dfortto.abdict.R
+import io.github.dfortto.abdict.data.SafeLog
+import io.github.dfortto.abdict.data.catalog.CatalogDictionary
+import io.github.dfortto.abdict.data.catalog.CatalogDownloadState
+import io.github.dfortto.abdict.data.catalog.DictionaryCatalogRepository
+import io.github.dfortto.abdict.data.catalog.DictionaryCatalogUiState
+import io.github.dfortto.abdict.data.catalog.FreeDictDownloadPhase
 import io.github.dfortto.abdict.data.local.entity.DictionaryEntity
+import io.github.dfortto.abdict.data.local.entity.HighlightColor
 import io.github.dfortto.abdict.data.local.entity.SavedWordEntity
 import io.github.dfortto.abdict.data.local.model.DictionarySearchResult
 import io.github.dfortto.abdict.data.repository.DictionaryRepository
+import io.github.dfortto.abdict.data.repository.ImportProgress
 import io.github.dfortto.abdict.data.worker.DictionaryImportWorker
+import io.github.dfortto.abdict.domain.parser.DictionaryInputSource
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,7 +45,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.Locale
+import java.util.UUID
 
 enum class PopupSection {
     SEARCH,
@@ -81,6 +98,7 @@ private data class SearchRequest(
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class DictionaryViewModel(
     private val repository: DictionaryRepository,
+    private val catalogRepository: DictionaryCatalogRepository = DictionaryCatalogRepository(),
     private val uiPrefs: SharedPreferences? = null
 ) : ViewModel() {
 
@@ -125,8 +143,24 @@ class DictionaryViewModel(
     private val _importStatus = MutableStateFlow(ImportUiStatus())
     val importStatus: StateFlow<ImportUiStatus> = _importStatus.asStateFlow()
 
+    private val _hasCompletedOnboarding = MutableStateFlow(
+        uiPrefs?.getBoolean(PREF_HAS_COMPLETED_ONBOARDING, false) ?: false
+    )
+    val hasCompletedOnboarding: StateFlow<Boolean> = _hasCompletedOnboarding.asStateFlow()
+
+    private val _shouldShowOnboarding = MutableStateFlow(false)
+    val shouldShowOnboarding: StateFlow<Boolean> = _shouldShowOnboarding.asStateFlow()
+
+    private val _onboardingDownloadsCompleted = MutableStateFlow(0)
+    val onboardingDownloadsCompleted: StateFlow<Int> = _onboardingDownloadsCompleted.asStateFlow()
+
+    private val _catalogState = MutableStateFlow(DictionaryCatalogUiState())
+    val catalogState: StateFlow<DictionaryCatalogUiState> = _catalogState.asStateFlow()
+
     private var importObserverJob: Job? = null
     private var builtInObserverJob: Job? = null
+    private var catalogLoadJob: Job? = null
+    private var freeDictDownloadJob: Job? = null
     private var builtInCheckTriggered: Boolean = false
 
     val dictionaries: StateFlow<List<DictionaryEntity>> = repository
@@ -198,23 +232,43 @@ class DictionaryViewModel(
 
     /**
      * Estado único e atômico de busca (termo + resultados + status de carregamento) para que
-     * o verbete completo seja emitido em uma única recomposição sem saltos de altura.
+     * o verbete completo seja emitido em uma única recomposição sem saltos de altura e sempre
+     * respeitando a prioridade personalizada (`displayOrder ASC`), inclusive em memória ao reordenar.
      */
     val searchUiState: StateFlow<PopupSearchUiState> = combine(
         _searchRequest,
         _selectedDictionaryId,
-        resolvedSearchSnapshot
-    ) { req, dictId, snapshot ->
+        resolvedSearchSnapshot,
+        dictionaries
+    ) { req, dictId, snapshot, currentDictionaries ->
         val isPending = !snapshot.hasResolved ||
             req.query != snapshot.query ||
             dictId != snapshot.dictionaryId
-        PopupSearchUiState(
-            query = req.query,
-            results = if (snapshot.query == req.query && snapshot.dictionaryId == dictId) {
+        val enabledDictionaryIds = currentDictionaries
+            .asSequence()
+            .filter { it.isEnabled }
+            .map { it.id }
+            .toHashSet()
+        val dictionaryOrderById = currentDictionaries.mapIndexed { index, dict ->
+            dict.id to index
+        }.toMap()
+        val orderedResults = if (snapshot.query == req.query && snapshot.dictionaryId == dictId) {
+            val activeOnly = if (currentDictionaries.isEmpty()) {
                 snapshot.results
             } else {
-                emptyList()
-            },
+                snapshot.results.filter { it.dictionaryId in enabledDictionaryIds }
+            }
+            sortSearchResultsByDictionaryPriority(
+                results = activeOnly,
+                exactTerm = req.query.trim(),
+                dictionaryOrderById = dictionaryOrderById
+            )
+        } else {
+            emptyList()
+        }
+        PopupSearchUiState(
+            query = req.query,
+            results = orderedResults,
             isSearching = isPending
         )
     }.stateIn(
@@ -348,15 +402,37 @@ class DictionaryViewModel(
         }
     }
 
-    fun handleLaunchIntent(selectedProcessText: String?, isReadOnly: Boolean) {
+    fun handleLaunchIntent(
+        selectedProcessText: String?,
+        isReadOnly: Boolean,
+        isProcessTextIntent: Boolean = selectedProcessText != null
+    ) {
         _activeSection.value = PopupSection.SEARCH
         val cleaned = selectedProcessText?.trim().orEmpty()
-        if (cleaned.isNotEmpty()) {
+        if (isProcessTextIntent) {
+            // Nunca bloqueia ACTION_PROCESS_TEXT: tradução rápida continua instantânea.
+            _shouldShowOnboarding.value = false
             _isReadOnlySelection.value = isReadOnly
             _searchRequest.value = SearchRequest(query = cleaned, immediate = true)
+            if (cleaned.isEmpty()) {
+                _autoFocusSearchToken.value += 1L
+            }
         } else {
+            val showOnboardingNow = !_hasCompletedOnboarding.value
+            _shouldShowOnboarding.value = showOnboardingNow
             _isReadOnlySelection.value = true
             _searchRequest.value = SearchRequest(query = "", immediate = true)
+            if (!showOnboardingNow) {
+                _autoFocusSearchToken.value += 1L
+            }
+        }
+    }
+
+    fun completeOnboarding() {
+        _hasCompletedOnboarding.value = true
+        _shouldShowOnboarding.value = false
+        uiPrefs?.edit()?.putBoolean(PREF_HAS_COMPLETED_ONBOARDING, true)?.apply()
+        if (_searchRequest.value.query.isBlank()) {
             _autoFocusSearchToken.value += 1L
         }
     }
@@ -390,12 +466,34 @@ class DictionaryViewModel(
         }
     }
 
+    fun updateHighlightColor(savedWordId: Long, color: HighlightColor) {
+        viewModelScope.launch {
+            repository.updateHighlightColor(id = savedWordId, color = color)
+        }
+    }
+
     fun onDeleteDictionary(dictionaryId: Long) {
         viewModelScope.launch {
             if (_selectedDictionaryId.value == dictionaryId) {
                 _selectedDictionaryId.value = null
             }
             repository.deleteDictionary(dictionaryId)
+        }
+    }
+
+    fun onReorderDictionaries(orderedDictionaryIds: List<Long>) {
+        if (orderedDictionaryIds.size < 2) return
+        viewModelScope.launch {
+            repository.updateDictionaryOrder(orderedDictionaryIds)
+        }
+    }
+
+    fun onToggleDictionaryEnabled(dictionaryId: Long, isEnabled: Boolean) {
+        viewModelScope.launch {
+            if (!isEnabled && _selectedDictionaryId.value == dictionaryId) {
+                _selectedDictionaryId.value = null
+            }
+            repository.setDictionaryEnabled(dictionaryId = dictionaryId, isEnabled = isEnabled)
         }
     }
 
@@ -426,6 +524,277 @@ class DictionaryViewModel(
 
     fun dismissStatusMessage() {
         _importStatus.value = _importStatus.value.copy(message = null)
+    }
+
+    // --- Catálogo Multi-Fonte Open-Source (Wiktionary + reader.dict + FreeDict, sob demanda) ---
+
+    fun loadDictionaryCatalog(context: Context, forceRefresh: Boolean = false) {
+        val current = _catalogState.value
+        if (current.isLoading) return
+        if (!forceRefresh && current.entries.isNotEmpty() && current.errorMessage == null) return
+
+        val appContext = context.applicationContext
+        val displayLocale = appContext.resources.configuration.locales.get(0) ?: Locale.getDefault()
+
+        catalogLoadJob?.cancel()
+        catalogLoadJob = viewModelScope.launch {
+            _catalogState.update {
+                it.copy(isLoading = true, errorMessage = null, failedSources = emptyList())
+            }
+            try {
+                val result = catalogRepository.fetchCatalog(
+                    forceRefresh = forceRefresh,
+                    displayLocale = displayLocale
+                )
+                _catalogState.update {
+                    it.copy(
+                        isLoading = false,
+                        entries = result.entries,
+                        errorMessage = null,
+                        failedSources = result.failedSources
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (throwable: Throwable) {
+                SafeLog.w("Falha ao carregar catálogo de dicionários.", throwable)
+                _catalogState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = appContext.getString(R.string.catalog_error_offline)
+                    )
+                }
+            }
+        }
+    }
+
+    fun onCatalogSearchQueryChange(newQuery: String) {
+        _catalogState.update { it.copy(searchQuery = newQuery) }
+    }
+
+    fun downloadAndImportCatalogDictionary(context: Context, entry: CatalogDictionary) {
+        downloadAndImportCatalogBatch(context, listOf(entry))
+    }
+
+    fun downloadAndImportCatalogBatch(
+        context: Context,
+        entries: List<CatalogDictionary>
+    ) {
+        val queue = entries.distinctBy { it.id }
+        if (queue.isEmpty()) return
+        if (_catalogState.value.activeDownload != null || _importStatus.value.isImporting) {
+            return
+        }
+
+        val appContext = context.applicationContext
+
+        freeDictDownloadJob?.cancel()
+        freeDictDownloadJob = viewModelScope.launch {
+            var completedInBatch = 0
+            var totalEntriesInBatch = 0
+
+            try {
+                for ((index, entry) in queue.withIndex()) {
+                    val remainingQueued = queue.drop(index + 1).mapTo(linkedSetOf()) { it.id }
+                    val archiveName = DictionaryCatalogRepository.archiveFileNameFor(entry)
+                    val tempArchiveFile = File(
+                        appContext.cacheDir,
+                        "catalog_dl_${UUID.randomUUID()}_$archiveName"
+                    )
+                    val expectedSize = entry.sizeBytes ?: 0L
+
+                    _catalogState.update {
+                        it.copy(
+                            activeDownload = CatalogDownloadState(
+                                dictionaryId = entry.id,
+                                title = entry.title,
+                                phase = FreeDictDownloadPhase.DOWNLOADING,
+                                progressFraction = if (expectedSize > 0L) 0f else null,
+                                totalBytes = expectedSize
+                            ),
+                            queuedIds = remainingQueued
+                        )
+                    }
+                    _importStatus.value = ImportUiStatus(
+                        isImporting = true,
+                        isBuiltInIndexing = false,
+                        message = appContext.getString(R.string.catalog_downloading_title, entry.title)
+                    )
+
+                    try {
+                        catalogRepository.downloadArchive(
+                            downloadUrl = entry.downloadUrl,
+                            destinationFile = tempArchiveFile,
+                            expectedSizeBytes = expectedSize,
+                            onProgress = { downloaded, total ->
+                                val fraction = if (total > 0L) {
+                                    (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                                } else {
+                                    null
+                                }
+                                _catalogState.update { state ->
+                                    val active = state.activeDownload ?: return@update state
+                                    state.copy(
+                                        activeDownload = active.copy(
+                                            phase = FreeDictDownloadPhase.DOWNLOADING,
+                                            progressFraction = fraction,
+                                            downloadedBytes = downloaded,
+                                            totalBytes = total
+                                        )
+                                    )
+                                }
+                            }
+                        )
+
+                        _catalogState.update { state ->
+                            val active = state.activeDownload ?: return@update state
+                            state.copy(
+                                activeDownload = active.copy(
+                                    phase = FreeDictDownloadPhase.INDEXING,
+                                    progressFraction = null,
+                                    indexedEntries = 0
+                                )
+                            )
+                        }
+
+                        var importedTotal = 0
+                        val estimatedTotal = entry.entryCount?.takeIf { it > 0 }
+                        repository.importDictionary(
+                            fileName = archiveName,
+                            source = DictionaryInputSource { tempArchiveFile.inputStream() },
+                            batchSize = DictionaryRepository.DEFAULT_BATCH_SIZE,
+                            replaceExistingByCode = true,
+                            metadataTransform = { parsed ->
+                                parsed.copy(
+                                    code = entry.id,
+                                    title = entry.title,
+                                    sourceLanguage = entry.sourceLang,
+                                    targetLanguage = entry.targetLang,
+                                    version = entry.version ?: parsed.version,
+                                    author = "${entry.sourceName} • ${entry.license}",
+                                    description = parsed.description?.takeIf { it.isNotBlank() }
+                                        ?: "${entry.sourceName} (${entry.sourceLang}-${entry.targetLang}) • ${entry.license}",
+                                    estimatedEntryCount = parsed.estimatedEntryCount ?: estimatedTotal
+                                )
+                            }
+                        ).collect { progress ->
+                            when (progress) {
+                                ImportProgress.ReadingMetadata -> {
+                                    _importStatus.value = ImportUiStatus(
+                                        isImporting = true,
+                                        isBuiltInIndexing = false,
+                                        message = appContext.getString(R.string.work_import_reading_metadata)
+                                    )
+                                }
+
+                                is ImportProgress.ImportingBatch -> {
+                                    importedTotal = progress.importedEntries
+                                    val totalEst = progress.metadata.estimatedEntryCount ?: estimatedTotal
+                                    val fraction = if (totalEst != null && totalEst > 0) {
+                                        (importedTotal.toFloat() / totalEst.toFloat()).coerceIn(0f, 1f)
+                                    } else {
+                                        null
+                                    }
+                                    _catalogState.update { state ->
+                                        val active = state.activeDownload ?: return@update state
+                                        state.copy(
+                                            activeDownload = active.copy(
+                                                phase = FreeDictDownloadPhase.INDEXING,
+                                                progressFraction = fraction,
+                                                indexedEntries = importedTotal
+                                            )
+                                        )
+                                    }
+                                    _importStatus.value = ImportUiStatus(
+                                        isImporting = true,
+                                        isBuiltInIndexing = false,
+                                        message = appContext.getString(
+                                            R.string.work_import_progress_batch,
+                                            entry.title,
+                                            importedTotal
+                                        ),
+                                        importedEntries = importedTotal,
+                                        totalEstimatedEntries = totalEst
+                                    )
+                                }
+
+                                ImportProgress.OptimizingFtsIndex -> {
+                                    _catalogState.update { state ->
+                                        val active = state.activeDownload ?: return@update state
+                                        state.copy(
+                                            activeDownload = active.copy(
+                                                phase = FreeDictDownloadPhase.INDEXING,
+                                                progressFraction = null
+                                            )
+                                        )
+                                    }
+                                    _importStatus.value = ImportUiStatus(
+                                        isImporting = true,
+                                        isBuiltInIndexing = false,
+                                        message = appContext.getString(R.string.work_import_optimizing_fts),
+                                        importedEntries = importedTotal,
+                                        totalEstimatedEntries = estimatedTotal
+                                    )
+                                }
+
+                                is ImportProgress.Completed -> {
+                                    importedTotal = progress.totalEntries
+                                }
+                            }
+                        }
+
+                        completedInBatch++
+                        totalEntriesInBatch += importedTotal
+                        _onboardingDownloadsCompleted.value += 1
+                    } finally {
+                        withContext(NonCancellable + Dispatchers.IO) {
+                            runCatching {
+                                if (tempArchiveFile.exists()) {
+                                    tempArchiveFile.delete()
+                                }
+                            }
+                        }
+                    }
+                }
+
+                _catalogState.update {
+                    it.copy(activeDownload = null, queuedIds = emptySet())
+                }
+                _importStatus.value = ImportUiStatus(
+                    isImporting = false,
+                    isBuiltInIndexing = false,
+                    message = appContext.getString(R.string.work_import_completed, totalEntriesInBatch),
+                    importedEntries = totalEntriesInBatch
+                )
+            } catch (cancelled: CancellationException) {
+                _catalogState.update {
+                    it.copy(activeDownload = null, queuedIds = emptySet())
+                }
+                _importStatus.value = ImportUiStatus(
+                    isImporting = false,
+                    isBuiltInIndexing = false,
+                    message = appContext.getString(R.string.catalog_download_cancelled)
+                )
+                throw cancelled
+            } catch (throwable: Throwable) {
+                SafeLog.e("Falha ao baixar/importar dicionário do catálogo (concluídos=$completedInBatch).", throwable)
+                _catalogState.update {
+                    it.copy(activeDownload = null, queuedIds = emptySet())
+                }
+                val detail = throwable.localizedMessage?.takeIf { it.isNotBlank() }
+                    ?: appContext.getString(R.string.catalog_error_offline)
+                _importStatus.value = ImportUiStatus(
+                    isImporting = false,
+                    isBuiltInIndexing = false,
+                    message = appContext.getString(R.string.catalog_download_error, detail)
+                )
+            }
+        }
+    }
+
+    fun cancelCatalogDownload() {
+        freeDictDownloadJob?.cancel()
+        freeDictDownloadJob = null
     }
 
     fun enqueueImportFromUri(context: Context, uri: Uri, displayName: String) {
@@ -514,6 +883,7 @@ class DictionaryViewModel(
         private const val PREF_CARD_OPACITY = "pref_card_opacity"
         private const val PREF_DYNAMIC_COLOR = "pref_dynamic_color"
         private const val PREF_BUILTIN_DICT_SEEDED_CODE = "pref_builtin_dict_seeded_code"
+        internal const val PREF_HAS_COMPLETED_ONBOARDING = "pref_has_completed_onboarding"
 
         fun markBuiltInDictionarySeeded(context: Context, code: String) {
             context.applicationContext
@@ -526,12 +896,34 @@ class DictionaryViewModel(
         fun savedKey(word: String, dictionaryTitle: String): String =
             "${word.trim().lowercase()}|${dictionaryTitle.trim().lowercase()}"
 
+        internal fun sortSearchResultsByDictionaryPriority(
+            results: List<DictionarySearchResult>,
+            exactTerm: String,
+            dictionaryOrderById: Map<Long, Int>
+        ): List<DictionarySearchResult> {
+            if (results.size <= 1) return results
+            return results.sortedWith(
+                compareBy<DictionarySearchResult>(
+                    { entry ->
+                        if (exactTerm.isNotEmpty() && entry.headword.equals(exactTerm, ignoreCase = true)) 0 else 1
+                    },
+                    { entry ->
+                        dictionaryOrderById[entry.dictionaryId] ?: entry.dictionaryDisplayOrder
+                    },
+                    { entry -> entry.dictionaryId },
+                    { entry -> entry.relevanceScore },
+                    { entry -> entry.headword.lowercase() }
+                )
+            )
+        }
+
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as DictionaryApplication
                 val prefs = app.getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
                 DictionaryViewModel(
                     repository = app.repository,
+                    catalogRepository = app.dictionaryCatalogRepository,
                     uiPrefs = prefs
                 )
             }

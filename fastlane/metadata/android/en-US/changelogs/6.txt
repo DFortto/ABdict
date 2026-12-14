@@ -1,0 +1,5 @@
+- Added a built-in Open Dictionary Catalog (Wiktionary, reader.dict, and FreeDict) with guided first-launch onboarding and streaming .tar.zst, .tar.xz, .tar.gz, and .zip StarDict support.
+- Added full 19-language UI localization following the system language automatically (with Android 13+ per-app language support).
+- Added drag-and-drop dictionary ordering and individual enable/disable switches in the Dictionaries tab.
+- Added automatic and customizable highlighter colors for Saved Words plus 2-column UTF-8 CSV spreadsheet export.
+- Improved pop-up height cap (~1 meaning at a time), added a discreet vertical scrollbar, and fixed ACTION_PROCESS_TEXT pop-up layout inside Samsung DeX browsers.
