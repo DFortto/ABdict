@@ -1,0 +1,3 @@
+- Search bar now stays collapsed by default (no automatic keyboard popup) and toggles cleanly via the magnifying glass tab, auto-closing after searching or switching tabs.
+- Added dedicated FreeDictFormatter to compact FreeDict entries (removing orphan bullets and extra blank lines, grouping short translations on one line) without affecting other dictionaries.
+- Fixed Wiktionary catalog loading with GitHub API headers, streaming JSON parsing, 24h ETag disk cache, a 28-pair direct download fallback immune to rate limits, and cross-host redirect support.

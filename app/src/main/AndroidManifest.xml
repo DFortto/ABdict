@@ -36,7 +36,7 @@
             android:launchMode="singleTop"
             android:resizeableActivity="true"
             android:theme="@style/Theme.ABdict.Dialog"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize">
             <layout
                 android:defaultHeight="320dp"
                 android:defaultWidth="420dp"

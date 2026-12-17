@@ -120,6 +120,8 @@ import io.github.dfortto.abdict.ui.ImportUiStatus
 import io.github.dfortto.abdict.ui.PopupSection
 import io.github.dfortto.abdict.ui.components.ABdictLogoIcon
 import io.github.dfortto.abdict.ui.components.BabylonHtmlText
+import io.github.dfortto.abdict.ui.components.FreeDictFormattedContent
+import io.github.dfortto.abdict.ui.components.FreeDictFormatter
 import io.github.dfortto.abdict.ui.components.rememberHighlightedFtsSnippet
 import io.github.dfortto.abdict.ui.theme.DictExpressiveTheme
 import kotlin.math.roundToInt
@@ -158,6 +160,30 @@ internal fun shouldFillStandaloneWindow(
     maxWidth <= STANDALONE_DEX_MAX_WIDTH &&
     maxHeight <= STANDALONE_DEX_MAX_HEIGHT
 
+/**
+ * Resolve o próximo estado de `isSearchBarVisible` ao tocar no ícone da lupa (🔍) na barra de abas:
+ * - Se já estiver na aba principal (`SEARCH`), alterna (`!currentVisible`).
+ * - Se vier de `SAVED_WORDS` ou `DICTIONARIES`, mantém `false` quando já houver palavra/definição
+ *   carregada (`hasActiveQuery == true`), abrindo (`true`) apenas se nenhuma palavra foi buscada ainda.
+ */
+internal fun nextSearchBarVisibilityOnSearchTabClick(
+    activeSection: PopupSection,
+    currentVisible: Boolean,
+    hasActiveQuery: Boolean
+): Boolean = if (activeSection == PopupSection.SEARCH) {
+    !currentVisible
+} else {
+    !hasActiveQuery
+}
+
+/**
+ * Resolve o comportamento do botão `✕` dentro da barra de busca:
+ * - Se houver texto digitado: limpa o texto e mantém a barra aberta (`true`).
+ * - Se o campo já estiver vazio: recolhe a barra (`false`).
+ */
+internal fun nextSearchBarVisibilityOnClearClick(currentQuery: String): Boolean =
+    currentQuery.isNotEmpty()
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PopupTranslateOverlay(
@@ -177,7 +203,8 @@ fun PopupTranslateOverlay(
     isWindowBlurSupported: Boolean,
     isDesktopOrFreeform: Boolean = false,
     isEmbeddedInCallerTask: Boolean = false,
-    autoFocusSearchToken: Long,
+    collapseSearchBarToken: Long = 0L,
+    initialSearchBarVisible: Boolean = false,
     importStatus: ImportUiStatus,
     catalogState: DictionaryCatalogUiState = DictionaryCatalogUiState(),
     onSelectSection: (PopupSection) -> Unit,
@@ -214,11 +241,18 @@ fun PopupTranslateOverlay(
     var showFeedbackDialog by remember { mutableStateOf(false) }
     var isCatalogOpen by remember { mutableStateOf(false) }
     var copiedEntryId by remember { mutableStateOf<Long?>(null) }
-    var isInlineSearchVisible by remember { mutableStateOf(query.isBlank()) }
+    // Barra de pesquisa recolhida por padrão; só abre quando o usuário toca explicitamente na lupa (🔍).
+    var isSearchBarVisible by remember { mutableStateOf(initialSearchBarVisible) }
+    var userFocusRequestToken by remember { mutableStateOf(0L) }
 
     LaunchedEffect(activeSection) {
         if (activeSection != PopupSection.DICTIONARIES) {
             isCatalogOpen = false
+        }
+        if (activeSection != PopupSection.SEARCH) {
+            isSearchBarVisible = false
+            keyboardController?.hide()
+            focusManager.clearFocus()
         }
     }
 
@@ -229,14 +263,17 @@ fun PopupTranslateOverlay(
         }
     }
 
-    LaunchedEffect(autoFocusSearchToken) {
-        if (autoFocusSearchToken > 0L) {
-            isInlineSearchVisible = true
+    LaunchedEffect(collapseSearchBarToken) {
+        if (collapseSearchBarToken > 0L) {
+            isSearchBarVisible = false
+            keyboardController?.hide()
+            focusManager.clearFocus()
         }
     }
 
-    LaunchedEffect(isInlineSearchVisible, activeSection) {
-        if (isInlineSearchVisible && activeSection == PopupSection.SEARCH) {
+    // Foco e abertura do teclado ocorrem exclusivamente após ação explícita do usuário na lupa (🔍).
+    LaunchedEffect(userFocusRequestToken) {
+        if (userFocusRequestToken > 0L && isSearchBarVisible && activeSection == PopupSection.SEARCH) {
             delay(90L)
             runCatching {
                 focusRequester.requestFocus()
@@ -278,8 +315,8 @@ fun PopupTranslateOverlay(
         when {
             isCatalogOpen && activeSection == PopupSection.DICTIONARIES -> isCatalogOpen = false
             activeSection != PopupSection.SEARCH -> onSelectSection(PopupSection.SEARCH)
-            isInlineSearchVisible && query.isNotBlank() -> {
-                isInlineSearchVisible = false
+            isSearchBarVisible -> {
+                isSearchBarVisible = false
                 keyboardController?.hide()
                 focusManager.clearFocus()
             }
@@ -323,13 +360,13 @@ fun PopupTranslateOverlay(
                 cardOpacity = cardOpacity,
                 isWindowBlurSupported = isWindowBlurSupported,
                 onOpenSavedWords = {
-                    isInlineSearchVisible = false
+                    isSearchBarVisible = false
                     keyboardController?.hide()
                     focusManager.clearFocus()
                     onSelectSection(PopupSection.SAVED_WORDS)
                 },
                 onOpenDictionaries = {
-                    isInlineSearchVisible = false
+                    isSearchBarVisible = false
                     keyboardController?.hide()
                     focusManager.clearFocus()
                     onSelectSection(PopupSection.DICTIONARIES)
@@ -353,16 +390,20 @@ fun PopupTranslateOverlay(
                 Tab(
                     selected = activeSection == PopupSection.SEARCH,
                     onClick = {
+                        val nextVisible = nextSearchBarVisibilityOnSearchTabClick(
+                            activeSection = activeSection,
+                            currentVisible = isSearchBarVisible,
+                            hasActiveQuery = query.isNotBlank()
+                        )
+                        isSearchBarVisible = nextVisible
                         if (activeSection != PopupSection.SEARCH) {
-                            isInlineSearchVisible = query.isBlank()
                             onSelectSection(PopupSection.SEARCH)
+                        }
+                        if (nextVisible) {
+                            userFocusRequestToken += 1L
                         } else {
-                            val nextVisible = !isInlineSearchVisible
-                            isInlineSearchVisible = nextVisible
-                            if (!nextVisible) {
-                                keyboardController?.hide()
-                                focusManager.clearFocus()
-                            }
+                            keyboardController?.hide()
+                            focusManager.clearFocus()
                         }
                     },
                     modifier = Modifier.height(38.dp),
@@ -383,7 +424,7 @@ fun PopupTranslateOverlay(
                 Tab(
                     selected = activeSection == PopupSection.SAVED_WORDS,
                     onClick = {
-                        isInlineSearchVisible = false
+                        isSearchBarVisible = false
                         keyboardController?.hide()
                         focusManager.clearFocus()
                         onSelectSection(PopupSection.SAVED_WORDS)
@@ -403,7 +444,7 @@ fun PopupTranslateOverlay(
                 Tab(
                     selected = activeSection == PopupSection.DICTIONARIES,
                     onClick = {
-                        isInlineSearchVisible = false
+                        isSearchBarVisible = false
                         keyboardController?.hide()
                         focusManager.clearFocus()
                         onSelectSection(PopupSection.DICTIONARIES)
@@ -448,7 +489,7 @@ fun PopupTranslateOverlay(
                         totalSavedCount = totalSavedCount,
                         onFilterQueryChange = onSavedWordsFilterChange,
                         onReopenWord = { savedWord ->
-                            isInlineSearchVisible = false
+                            isSearchBarVisible = false
                             onReopenSavedWord(savedWord)
                         },
                         onRemoveWord = onRemoveSavedWord,
@@ -494,7 +535,7 @@ fun PopupTranslateOverlay(
                 }
 
                 PopupSection.SEARCH -> {
-                    AnimatedVisibility(visible = isInlineSearchVisible) {
+                    AnimatedVisibility(visible = isSearchBarVisible) {
                         CompactInlineSearchField(
                             query = query,
                             focusRequester = focusRequester,
@@ -503,18 +544,20 @@ fun PopupTranslateOverlay(
                                 onQueryChange(newText)
                             },
                             onSubmitSearch = {
+                                val trimmed = query.trim()
+                                if (trimmed.isNotEmpty()) {
+                                    onSelectTermImmediate(trimmed)
+                                }
+                                isSearchBarVisible = false
                                 keyboardController?.hide()
                                 focusManager.clearFocus()
-                                if (query.isNotBlank()) {
-                                    isInlineSearchVisible = false
-                                }
                             },
                             onClearOrClose = {
-                                if (query.isNotEmpty()) {
+                                if (nextSearchBarVisibilityOnClearClick(query)) {
                                     copiedEntryId = null
                                     onQueryChange("")
                                 } else {
-                                    isInlineSearchVisible = false
+                                    isSearchBarVisible = false
                                     keyboardController?.hide()
                                     focusManager.clearFocus()
                                 }
@@ -579,7 +622,7 @@ fun PopupTranslateOverlay(
                                     suggestions = results,
                                     savedWordKeys = savedWordKeys,
                                     onSelectSuggestion = { word ->
-                                        isInlineSearchVisible = false
+                                        isSearchBarVisible = false
                                         keyboardController?.hide()
                                         focusManager.clearFocus()
                                         onSelectTermImmediate(word)
@@ -625,7 +668,7 @@ fun PopupTranslateOverlay(
                                 onToggleSave = onToggleSaveWord,
                                 onBwordClick = { targetWord ->
                                     copiedEntryId = null
-                                    isInlineSearchVisible = false
+                                    isSearchBarVisible = false
                                     keyboardController?.hide()
                                     focusManager.clearFocus()
                                     onSelectTermImmediate(targetWord)
@@ -1195,11 +1238,12 @@ private fun PopupEntryDetailsList(
                     entry.headword,
                     entry.dictionaryTitle
                 ) in savedWordKeys
-                val entrySourceLanguage = dictionaries
+                val entryDictionary = dictionaries
                     .firstOrNull { it.id == entry.dictionaryId }
-                    ?.sourceLanguage
+                val entrySourceLanguage = entryDictionary?.sourceLanguage
                 PopupSingleEntryBlock(
                     entry = entry,
+                    dictionary = entryDictionary,
                     isSaved = isSaved,
                     copiedFeedback = copiedEntryId == entry.id,
                     onToggleSave = { onToggleSave(entry) },
@@ -1274,6 +1318,7 @@ private fun Modifier.verticalScrollbar(
 @Composable
 private fun PopupSingleEntryBlock(
     entry: DictionarySearchResult,
+    dictionary: DictionaryEntity?,
     isSaved: Boolean,
     copiedFeedback: Boolean,
     onToggleSave: () -> Unit,
@@ -1398,11 +1443,18 @@ private fun PopupSingleEntryBlock(
 
         Spacer(modifier = Modifier.height(6.dp))
 
+        val freeDictFormatted = remember(entry.id, entry.definition, entry.definitionHtml, dictionary) {
+            FreeDictFormatter.formatIfFreeDict(entry = entry, dictionary = dictionary)
+        }
         val htmlBody = entry.definitionHtml?.takeIf { it.isNotBlank() }
         val highlightBg = MaterialTheme.colorScheme.primaryContainer
         val highlightFg = MaterialTheme.colorScheme.onPrimaryContainer
 
         when {
+            freeDictFormatted != null -> {
+                FreeDictFormattedContent(formatted = freeDictFormatted)
+            }
+
             htmlBody != null -> {
                 BabylonHtmlText(
                     html = htmlBody,
@@ -1536,7 +1588,7 @@ private fun PopupBabylonHtmlPreview() {
             dynamicColorEnabled = true,
             cardOpacity = 0.98f,
             isWindowBlurSupported = true,
-            autoFocusSearchToken = 0L,
+            collapseSearchBarToken = 0L,
             importStatus = ImportUiStatus(),
             onSelectSection = {},
             onQueryChange = {},
@@ -1613,7 +1665,7 @@ private fun PopupTabletLandscapePreview() {
                 dynamicColorEnabled = false,
                 cardOpacity = 1.0f,
                 isWindowBlurSupported = false,
-                autoFocusSearchToken = 0L,
+                collapseSearchBarToken = 0L,
                 importStatus = ImportUiStatus(),
                 onSelectSection = {},
                 onQueryChange = {},
@@ -1677,7 +1729,7 @@ private fun PopupSamsungDexFreeformPreview() {
             cardOpacity = 1.0f,
             isWindowBlurSupported = false,
             isDesktopOrFreeform = true,
-            autoFocusSearchToken = 0L,
+            collapseSearchBarToken = 0L,
             importStatus = ImportUiStatus(),
             onSelectSection = {},
             onQueryChange = {},
@@ -1803,7 +1855,7 @@ private fun PopupMultiDictionaryScrollbarPreview() {
             cardOpacity = 1.0f,
             isWindowBlurSupported = false,
             isDesktopOrFreeform = false,
-            autoFocusSearchToken = 0L,
+            collapseSearchBarToken = 0L,
             importStatus = ImportUiStatus(),
             onSelectSection = {},
             onQueryChange = {},
@@ -1883,7 +1935,7 @@ private fun PopupDexEmbeddedInBrowserPreview() {
                 isWindowBlurSupported = false,
                 isDesktopOrFreeform = true,
                 isEmbeddedInCallerTask = true,
-                autoFocusSearchToken = 0L,
+                collapseSearchBarToken = 0L,
                 importStatus = ImportUiStatus(),
                 onSelectSection = {},
                 onQueryChange = {},
@@ -1903,5 +1955,189 @@ private fun PopupDexEmbeddedInBrowserPreview() {
                 onDismiss = {}
             )
         }
+    }
+}
+
+@Preview(
+    name = "E-book Reader — Search Collapsed (Default)",
+    widthDp = 390,
+    heightDp = 760,
+    showBackground = true,
+    backgroundColor = 0xFFF5F1E6
+)
+@Composable
+private fun PopupEbookReaderCollapsedSearchPreview() {
+    val sampleDictionaries = listOf(
+        DictionaryEntity(
+            id = 1L,
+            code = "oewn_2025_en",
+            title = "Open English WordNet 2025",
+            sourceLanguage = "en",
+            targetLanguage = "en",
+            entryCount = 135_909,
+            displayOrder = 0
+        ),
+        DictionaryEntity(
+            id = 2L,
+            code = "wiktionary_en_pt",
+            title = "Wiktionary EN-PT",
+            sourceLanguage = "en",
+            targetLanguage = "pt",
+            entryCount = 92_400,
+            displayOrder = 1
+        )
+    )
+    DictExpressiveTheme(darkTheme = false, dynamicColor = false) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "She read carefully through the ancient manuscript, noting each subtle annotation " +
+                    "left in the margins by earlier scholars of Alexandria. ".repeat(24),
+                style = MaterialTheme.typography.bodyLarge,
+                color = Color(0xFF2B2620),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp)
+            )
+            PopupTranslateOverlay(
+                activeSection = PopupSection.SEARCH,
+                query = "manuscript",
+                savedWordsFilter = "",
+                dictionaries = sampleDictionaries,
+                selectedDictionaryId = null,
+                results = listOf(
+                    DictionarySearchResult(
+                        id = 31L,
+                        dictionaryId = 1L,
+                        dictionaryTitle = "Open English WordNet 2025",
+                        dictionaryDisplayOrder = 0,
+                        headword = "manuscript",
+                        phonetic = "/ˈmæn.jʊ.skrɪpt/",
+                        partOfSpeech = "noun",
+                        definition = "The form of a literary work submitted for publication; handwritten book or document.",
+                        definitionHtml = null,
+                        examples = "He examined a fourteenth-century illuminated manuscript.",
+                        synonyms = null,
+                        etymology = null,
+                        matchedSnippet = null,
+                        relevanceScore = -9.8
+                    )
+                ),
+                savedWords = emptyList(),
+                totalSavedCount = 2,
+                savedWordKeys = emptySet(),
+                isSearching = false,
+                isReadOnlySelection = true,
+                dynamicColorEnabled = false,
+                cardOpacity = 1.0f,
+                isWindowBlurSupported = false,
+                collapseSearchBarToken = 0L,
+                initialSearchBarVisible = false,
+                importStatus = ImportUiStatus(),
+                onSelectSection = {},
+                onQueryChange = {},
+                onSavedWordsFilterChange = {},
+                onSelectTermImmediate = {},
+                onToggleSaveWord = {},
+                onRemoveSavedWord = {},
+                onReopenSavedWord = {},
+                onSelectDictionary = {},
+                onDeleteDictionary = {},
+                onToggleDynamicColor = {},
+                onCardOpacityChange = {},
+                onImportUri = { _, _ -> },
+                onDismissImportMessage = {},
+                onCopyEntry = {},
+                onReplaceSelectedText = {},
+                onDismiss = {}
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "Popup — Search Bar Expanded (After Tapping 🔍)",
+    widthDp = 390,
+    heightDp = 760,
+    showBackground = true,
+    backgroundColor = 0xFFF5F1E6
+)
+@Composable
+private fun PopupSearchBarExpandedPreview() {
+    val sampleDictionaries = listOf(
+        DictionaryEntity(
+            id = 1L,
+            code = "oewn_2025_en",
+            title = "Open English WordNet 2025",
+            sourceLanguage = "en",
+            targetLanguage = "en",
+            entryCount = 135_909,
+            displayOrder = 0
+        ),
+        DictionaryEntity(
+            id = 2L,
+            code = "wiktionary_en_pt",
+            title = "Wiktionary EN-PT",
+            sourceLanguage = "en",
+            targetLanguage = "pt",
+            entryCount = 92_400,
+            displayOrder = 1
+        )
+    )
+    DictExpressiveTheme(darkTheme = false, dynamicColor = false) {
+        PopupTranslateOverlay(
+            activeSection = PopupSection.SEARCH,
+            query = "manuscript",
+            savedWordsFilter = "",
+            dictionaries = sampleDictionaries,
+            selectedDictionaryId = null,
+            results = listOf(
+                DictionarySearchResult(
+                    id = 32L,
+                    dictionaryId = 1L,
+                    dictionaryTitle = "Open English WordNet 2025",
+                    dictionaryDisplayOrder = 0,
+                    headword = "manuscript",
+                    phonetic = "/ˈmæn.jʊ.skrɪpt/",
+                    partOfSpeech = "noun",
+                    definition = "The form of a literary work submitted for publication; handwritten book or document.",
+                    definitionHtml = null,
+                    examples = "He examined a fourteenth-century illuminated manuscript.",
+                    synonyms = null,
+                    etymology = null,
+                    matchedSnippet = null,
+                    relevanceScore = -9.8
+                )
+            ),
+            savedWords = emptyList(),
+            totalSavedCount = 2,
+            savedWordKeys = emptySet(),
+            isSearching = false,
+            isReadOnlySelection = true,
+            dynamicColorEnabled = false,
+            cardOpacity = 1.0f,
+            isWindowBlurSupported = false,
+            collapseSearchBarToken = 0L,
+            initialSearchBarVisible = true,
+            importStatus = ImportUiStatus(),
+            onSelectSection = {},
+            onQueryChange = {},
+            onSavedWordsFilterChange = {},
+            onSelectTermImmediate = {},
+            onToggleSaveWord = {},
+            onRemoveSavedWord = {},
+            onReopenSavedWord = {},
+            onSelectDictionary = {},
+            onDeleteDictionary = {},
+            onToggleDynamicColor = {},
+            onCardOpacityChange = {},
+            onImportUri = { _, _ -> },
+            onDismissImportMessage = {},
+            onCopyEntry = {},
+            onReplaceSelectedText = {},
+            onDismiss = {}
+        )
     }
 }

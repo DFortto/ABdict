@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
             val dynamicColorEnabled by viewModel.dynamicColorEnabled.collectAsStateWithLifecycle()
             val cardOpacity by viewModel.cardOpacity.collectAsStateWithLifecycle()
             val isWindowBlurSupported by viewModel.isWindowBlurSupported.collectAsStateWithLifecycle()
-            val autoFocusSearchToken by viewModel.autoFocusSearchToken.collectAsStateWithLifecycle()
+            val collapseSearchBarToken by viewModel.collapseSearchBarToken.collectAsStateWithLifecycle()
             val importStatus by viewModel.importStatus.collectAsStateWithLifecycle()
             val catalogState by viewModel.catalogState.collectAsStateWithLifecycle()
             val shouldShowOnboarding by viewModel.shouldShowOnboarding.collectAsStateWithLifecycle()
@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
                         isWindowBlurSupported = isWindowBlurSupported,
                         isDesktopOrFreeform = isDesktopOrFreeform,
                         isEmbeddedInCallerTask = isEmbeddedInCallerTask,
-                        autoFocusSearchToken = autoFocusSearchToken,
+                        collapseSearchBarToken = collapseSearchBarToken,
                         importStatus = importStatus,
                         catalogState = catalogState,
                         onSelectSection = viewModel::onSelectSection,
@@ -224,8 +224,11 @@ class MainActivity : ComponentActivity() {
             true
         }
 
+        // Mantém o teclado sempre oculto na abertura do pop-up; ele só sobe quando o usuário toca na lupa (🔍).
+        val adjustMask = window.attributes.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or adjustMask)
+
         if (isProcessTextIntent || processText != null) {
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
             viewModel.handleLaunchIntent(
                 selectedProcessText = processText,
                 isReadOnly = isReadOnly,
@@ -237,12 +240,6 @@ class MainActivity : ComponentActivity() {
                 isReadOnly = true,
                 isProcessTextIntent = false
             )
-            val softInputMode = if (viewModel.shouldShowOnboarding.value) {
-                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
-            } else {
-                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
-            }
-            window.setSoftInputMode(softInputMode)
         }
     }
 

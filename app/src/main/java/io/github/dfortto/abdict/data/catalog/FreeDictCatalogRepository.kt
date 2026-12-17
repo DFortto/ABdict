@@ -1,6 +1,7 @@
 // Copyright (c) 2026 DFortto. Licensed under GNU GPLv3.
 package io.github.dfortto.abdict.data.catalog
 
+import io.github.dfortto.abdict.data.SafeLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -24,7 +25,8 @@ import kotlin.coroutines.coroutineContext
  */
 class FreeDictCatalogRepository(
     private val cacheRootProvider: () -> File = { File(System.getProperty("java.io.tmpdir") ?: "/tmp") },
-    private val catalogUrl: String = OFFICIAL_CATALOG_URL
+    private val catalogUrl: String = OFFICIAL_CATALOG_URL,
+    private val connectionOpener: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
 ) {
 
     @Volatile
@@ -151,10 +153,12 @@ class FreeDictCatalogRepository(
         while (redirects <= MAX_REDIRECTS) {
             coroutineContext.ensureActive()
             val url = URL(currentUrl)
-            val connection = (url.openConnection() as HttpURLConnection).apply {
+            val connection = connectionOpener(url).apply {
                 requestMethod = "GET"
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
+                // Desativa redirect automático para tratar explicitamente 301/302/303/307/308,
+                // inclusive entre hosts diferentes (ex.: github.com -> objects.githubusercontent.com).
                 instanceFollowRedirects = false
                 setRequestProperty("User-Agent", USER_AGENT)
                 setRequestProperty("Accept", "*/*")
@@ -165,6 +169,7 @@ class FreeDictCatalogRepository(
                 val location = connection.getHeaderField("Location")
                 connection.disconnect()
                 if (location.isNullOrBlank()) {
+                    SafeLog.w("Catalog download HTTP $code redirect sem cabeçalho Location em $currentUrl")
                     throw IOException("HTTP $code redirect without Location header")
                 }
                 currentUrl = URL(url, location).toString()
@@ -174,12 +179,14 @@ class FreeDictCatalogRepository(
 
             if (code !in 200..299) {
                 connection.disconnect()
+                SafeLog.w("Catalog download falhou com HTTP $code em $currentUrl")
                 throw IOException("HTTP $code while requesting $currentUrl")
             }
 
             return connection
         }
 
+        SafeLog.w("Catalog download excedeu limite de $MAX_REDIRECTS redirecionamentos em $initialUrl")
         throw IOException("Too many redirects while requesting $initialUrl")
     }
 
@@ -188,11 +195,11 @@ class FreeDictCatalogRepository(
         private const val CATALOG_CACHE_FILENAME = "freedict_catalog_cache.json"
         private const val CACHE_TTL_MS = 24L * 60L * 60L * 1000L
         private const val CONNECT_TIMEOUT_MS = 15_000
-        private const val READ_TIMEOUT_MS = 25_000
+        private const val READ_TIMEOUT_MS = 30_000
         private const val DOWNLOAD_BUFFER_SIZE = 16 * 1024
         private const val PROGRESS_REPORT_STEP_BYTES = 48L * 1024L
-        private const val MAX_REDIRECTS = 5
-        private const val USER_AGENT = "ABdict/Android (FreeDict Catalog)"
+        private const val MAX_REDIRECTS = 10
+        const val USER_AGENT = "ABdict-Android"
 
         private val REDIRECT_CODES = setOf(
             HttpURLConnection.HTTP_MOVED_PERM,

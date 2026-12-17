@@ -137,8 +137,9 @@ class DictionaryViewModel(
     private val _isReadOnlySelection = MutableStateFlow(true)
     val isReadOnlySelection: StateFlow<Boolean> = _isReadOnlySelection.asStateFlow()
 
-    private val _autoFocusSearchToken = MutableStateFlow(0L)
-    val autoFocusSearchToken: StateFlow<Long> = _autoFocusSearchToken.asStateFlow()
+    // Incrementado a cada nova abertura/intent para garantir que a barra de busca permaneça recolhida.
+    private val _collapseSearchBarToken = MutableStateFlow(0L)
+    val collapseSearchBarToken: StateFlow<Long> = _collapseSearchBarToken.asStateFlow()
 
     private val _importStatus = MutableStateFlow(ImportUiStatus())
     val importStatus: StateFlow<ImportUiStatus> = _importStatus.asStateFlow()
@@ -408,23 +409,18 @@ class DictionaryViewModel(
         isProcessTextIntent: Boolean = selectedProcessText != null
     ) {
         _activeSection.value = PopupSection.SEARCH
+        _collapseSearchBarToken.value += 1L
         val cleaned = selectedProcessText?.trim().orEmpty()
         if (isProcessTextIntent) {
             // Nunca bloqueia ACTION_PROCESS_TEXT: tradução rápida continua instantânea.
             _shouldShowOnboarding.value = false
             _isReadOnlySelection.value = isReadOnly
             _searchRequest.value = SearchRequest(query = cleaned, immediate = true)
-            if (cleaned.isEmpty()) {
-                _autoFocusSearchToken.value += 1L
-            }
         } else {
             val showOnboardingNow = !_hasCompletedOnboarding.value
             _shouldShowOnboarding.value = showOnboardingNow
             _isReadOnlySelection.value = true
             _searchRequest.value = SearchRequest(query = "", immediate = true)
-            if (!showOnboardingNow) {
-                _autoFocusSearchToken.value += 1L
-            }
         }
     }
 
@@ -432,9 +428,7 @@ class DictionaryViewModel(
         _hasCompletedOnboarding.value = true
         _shouldShowOnboarding.value = false
         uiPrefs?.edit()?.putBoolean(PREF_HAS_COMPLETED_ONBOARDING, true)?.apply()
-        if (_searchRequest.value.query.isBlank()) {
-            _autoFocusSearchToken.value += 1L
-        }
+        _collapseSearchBarToken.value += 1L
     }
 
     fun onSelectSection(section: PopupSection) {

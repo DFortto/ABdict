@@ -1,0 +1,3 @@
+- A barra de pesquisa agora inicia recolhida (sem abrir o teclado automaticamente) e alterna apenas ao tocar na lupa, fechando após buscar ou trocar de aba.
+- Novo formatador dedicado (FreeDictFormatter) para compactar verbetes do FreeDict (removendo marcadores órfãos e espaços extras e agrupando traduções curtas) sem alterar os demais dicionários.
+- Correção do catálogo Wiktionary com cabeçalhos do GitHub, parsing em streaming, cache em disco de 24h com ETag, fallback direto de 28 pares imune a rate limit e redirecionamentos cross-host.

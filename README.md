@@ -12,7 +12,7 @@
     <img src="https://img.shields.io/badge/Android-API%2026%2B-3DDC84?logo=android&logoColor=white" alt="Android API 26+" />
     <img src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.2" />
     <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose Material 3" />
-    <img src="https://img.shields.io/badge/Version-1.0.5-orange" alt="Version 1.0.5" />
+    <img src="https://img.shields.io/badge/Version-1.0.6-orange" alt="Version 1.0.6" />
   </p>
 </div>
 
