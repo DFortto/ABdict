@@ -1,6 +1,6 @@
 # Privacy Policy — ABdict
 
-**Effective Date / Last Updated:** December 14, 2026  
+**Effective Date / Last Updated:** December 21, 2026  
 **Application:** ABdict (`io.github.dfortto.abdict`)  
 **Developer:** DFortto  
 **Source Code Repository:** https://github.com/DFortto/ABdict  
@@ -20,7 +20,7 @@
 ### 3. On-Demand Network Access (Optional Open Dictionary Catalog)
 ABdict declares the `android.permission.INTERNET` permission **exclusively** for user-initiated, on-demand downloads of free, open-source dictionaries when you choose to open the integrated **Open Dictionary Catalog** (either during the optional first-launch onboarding or in the **Dictionaries** tab):
 - **Public Open-Source Dictionary Hosts:** When you open the catalog or download a dictionary, ABdict connects directly over HTTPS solely to public open-source repositories:
-  - **Wiktionary StarDict** via GitHub Releases (`api.github.com` / `github.com/xxyzz/wiktionary_stardict`, CC BY-SA 4.0)
+  - **Wiktionary StarDict** via the official KOReader dictionary index and Hugging Face (`raw.githubusercontent.com/koreader/koreader` and `huggingface.co/buckets/xxyzz/wiktionary_stardict`, CC BY-SA 4.0)
   - **reader.dict** (`reader-dict.com`, Wiktionary-based monolingual StarDict archives)
   - **FreeDict** (`freedict.org/freedict-database.json` and FreeDict StarDict release archives)
 - **Zero User Data Sent:** ABdict sends only standard read-only HTTPS GET requests for public catalog files and dictionary archives. It never transmits user identifiers, search history, favorites, or personal data. As with any standard web request, the third-party file hosts may receive routine technical connection metadata (such as your IP address and HTTP headers) under their own privacy policies.
@@ -65,7 +65,7 @@ O **ABdict** (`io.github.dfortto.abdict`), desenvolvido por **DFortto**, é um a
 ### 3. Acesso à Internet Sob Demanda (Catálogo Opcional de Dicionários Abertos)
 O ABdict declara a permissão `android.permission.INTERNET` **exclusivamente** para baixar, somente quando o usuário solicitar, dicionários gratuitos e de código aberto através do **Catálogo de Dicionários Abertos** integrado (no tutorial opcional da primeira abertura ou na aba **Dicionários**):
 - **Repositórios Públicos Open-Source:** Ao abrir o catálogo ou baixar um dicionário, o ABdict conecta-se via HTTPS apenas a fontes públicas de código aberto:
-  - **Wiktionary StarDict** via GitHub Releases (`api.github.com` / `github.com/xxyzz/wiktionary_stardict`, CC BY-SA 4.0)
+  - **Wiktionary StarDict** via índice oficial do KOReader e Hugging Face (`raw.githubusercontent.com/koreader/koreader` e `huggingface.co/buckets/xxyzz/wiktionary_stardict`, CC BY-SA 4.0)
   - **reader.dict** (`reader-dict.com`, dicionários monolíngues StarDict baseados no Wiktionary)
   - **FreeDict** (`freedict.org/freedict-database.json` e pacotes StarDict oficiais do FreeDict)
 - **Nenhum Dado do Usuário Enviado:** O ABdict faz apenas requisições HTTPS GET somente leitura para obter a lista pública do catálogo e os arquivos de dicionário escolhidos. Nenhum identificador do usuário, histórico de buscas ou palavra salva é transmitido. Como em qualquer acesso padrão à web, os servidores de hospedagem desses arquivos públicos podem receber metadados técnicos rotineiros de conexão (como endereço IP e cabeçalhos HTTP), regidos pelas respectivas políticas de privacidade de cada projeto.

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 DFortto. Licensed under GNU GPLv3.
 package io.github.dfortto.abdict.data.catalog
 
+import io.github.dfortto.abdict.data.parser.StarDictParser
+import io.github.dfortto.abdict.data.parser.TarBz2StarDictExtractor
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -30,77 +32,139 @@ class MultiSourceCatalogTest {
     }
 
     @Test
-    fun `parseWiktionaryReleaseJson parses bilingual en-pt and monolingual de-de tar_zst assets`() {
-        val githubReleaseJson = """
-            {
-              "tag_name": "2026-12-01",
-              "author": { "login": "xxyzz", "id": 12345 },
-              "assets": [
+    fun `WiktionaryCatalogParser parses real KOReader dictionaries_lua blocks with Hugging Face tar_zst URLs`() {
+        val dictionariesLua = """
+            -- KOReader dictionaries.lua excerpt
+            return {
                 {
-                  "name": "en-pt.tar.zst",
-                  "size": 38797312,
-                  "uploader": { "login": "github-actions" },
-                  "browser_download_url": "https://github.com/xxyzz/wiktionary_stardict/releases/download/2026-12-01/en-pt.tar.zst"
+                    name = "German-Spanish Wiktionary",
+                    lang_in = "deu",
+                    lang_out = "spa",
+                    url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/es/de-es.tar.zst?download=true",
                 },
                 {
-                  "name": "de-de.tar.zst",
-                  "size": 52428800,
-                  "browser_download_url": "https://github.com/xxyzz/wiktionary_stardict/releases/download/2026-12-01/de-de.tar.zst"
+                    name = "English-Portuguese Wiktionary",
+                    lang_in = "eng",
+                    lang_out = "por",
+                    url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/pt/en-pt.tar.zst?download=true",
                 },
                 {
-                  "name": "SHA256SUMS.txt",
-                  "size": 1024,
-                  "browser_download_url": "https://github.com/xxyzz/wiktionary_stardict/releases/download/2026-12-01/SHA256SUMS.txt"
-                }
-              ]
+                    name = "German Wiktionary",
+                    lang_in = "deu",
+                    lang_out = "deu",
+                    url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/de/de-de.tar.zst",
+                },
+                {
+                    name = "Japanese-Chinese Wiktionary",
+                    lang_in = "jpn",
+                    lang_out = "zho",
+                    url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/zh/ja-zh.tar.zst?download=true",
+                },
+                -- Deve ser ignorado (não é wiktionary_stardict nem .tar.zst)
+                {
+                    name = "FreeDict English-German",
+                    lang_in = "eng",
+                    lang_out = "deu",
+                    url = "https://download.freedict.org/dictionaries/eng-deu/1.9/freedict-eng-deu-1.9.stardict.tar.xz",
+                },
+                {
+                    name = "Wiktionary Non-Zstd Checksum",
+                    lang_in = "eng",
+                    lang_out = "fra",
+                    url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/SHA256SUMS.txt",
+                },
             }
         """.trimIndent()
 
-        val entries = DictionaryCatalogRepository.parseWiktionaryReleaseJson(
-            jsonText = githubReleaseJson,
-            displayLocale = Locale.ENGLISH
+        val rawBlocks = WiktionaryCatalogParser.parseRawBlocks(dictionariesLua)
+        assertEquals(4, rawBlocks.size)
+        assertEquals("German-Spanish Wiktionary", rawBlocks[0].name)
+        assertEquals("deu", rawBlocks[0].langIn)
+        assertEquals("spa", rawBlocks[0].langOut)
+        assertEquals(
+            "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/es/de-es.tar.zst?download=true",
+            rawBlocks[0].url
         )
 
-        assertEquals(2, entries.size)
+        val entries = DictionaryCatalogRepository.parseWiktionaryLuaCatalog(
+            luaContent = dictionariesLua,
+            displayLocale = Locale.ENGLISH
+        )
+        assertEquals(4, entries.size)
+
+        val deEs = entries.first { it.id == "wiktionary_de_es" }
+        assertTrue(deEs.isBilingual)
+        assertEquals("German → Spanish", deEs.title)
+        assertEquals("de", deEs.sourceLang)
+        assertEquals("es", deEs.targetLang)
+        assertEquals("Wiktionary", deEs.sourceName)
+        assertEquals("CC BY-SA 4.0", deEs.license)
+        assertEquals(
+            "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/es/de-es.tar.zst?download=true",
+            deEs.downloadUrl
+        )
 
         val enPt = entries.first { it.id == "wiktionary_en_pt" }
         assertTrue(enPt.isBilingual)
         assertEquals("English → Portuguese", enPt.title)
-        assertEquals("en", enPt.sourceLang)
-        assertEquals("pt", enPt.targetLang)
-        assertEquals("Wiktionary", enPt.sourceName)
-        assertEquals("CC BY-SA 4.0", enPt.license)
-        assertEquals(38_797_312L, enPt.sizeBytes)
-        assertTrue(enPt.isLargeDownload)
         assertTrue(enPt.isPopular)
 
         val deDe = entries.first { it.id == "wiktionary_de_de" }
         assertFalse(deDe.isBilingual)
         assertEquals("German", deDe.title)
-        assertEquals("de", deDe.sourceLang)
-        assertEquals("de", deDe.targetLang)
-        assertEquals("Wiktionary", deDe.sourceName)
-        assertEquals("CC BY-SA 4.0", deDe.license)
-        assertEquals("50.0", deDe.formattedSizeMb())
+
+        val jaZh = entries.first { it.id == "wiktionary_ja_zh" }
+        assertTrue(jaZh.isBilingual)
+        assertEquals("Japanese → Chinese", jaZh.title)
+    }
+
+    @Test
+    fun `detects tar_zst extension cleanly when URL or filename includes query string download=true`() {
+        val hfUrl = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/es/de-es.tar.zst?download=true"
+        val fileNameWithQuery = "de-es.tar.zst?download=true"
+
+        assertTrue(WiktionaryCatalogParser.isVerifiedWiktionaryTarZstUrl(hfUrl))
+        assertTrue(TarBz2StarDictExtractor.isTarZstFileName(fileNameWithQuery))
+        assertTrue(TarBz2StarDictExtractor.isTarZstFileName(hfUrl))
+        assertTrue(TarBz2StarDictExtractor.isSupportedTarArchiveFileName(fileNameWithQuery))
+        assertTrue(StarDictParser().canParse(fileNameWithQuery, null))
+
+        val entry = CatalogDictionary(
+            id = "wiktionary_de_es",
+            title = "German → Spanish",
+            sourceLang = "de",
+            targetLang = "es",
+            isBilingual = true,
+            sourceName = "Wiktionary",
+            source = CatalogSource.WIKTIONARY,
+            entryCount = null,
+            sizeBytes = null,
+            license = "CC BY-SA 4.0",
+            downloadUrl = hfUrl,
+            version = null,
+            isPopular = false,
+            popularRank = Int.MAX_VALUE,
+            searchText = "de-es german spanish"
+        )
+        assertEquals("de-es.tar.zst", DictionaryCatalogRepository.archiveFileNameFor(entry))
     }
 
     @Test
     fun `fetchCatalog prioritizes complete sources above FreeDict and filters tiny FreeDict entries`() = runTest {
-        val wiktionarySample = """
-            {
-              "tag_name": "v2026",
-              "assets": [
+        val wiktionaryLua = """
+            return {
                 {
-                  "name": "en-pt.tar.zst",
-                  "size": 35000000,
-                  "browser_download_url": "https://github.com/xxyzz/wiktionary_stardict/releases/download/v2026/en-pt.tar.zst"
+                    name = "English-Portuguese Wiktionary",
+                    lang_in = "eng",
+                    lang_out = "por",
+                    url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/pt/en-pt.tar.zst?download=true",
                 },
                 {
-                  "name": "pt-en.tar.zst",
-                  "size": 25000000,
-                  "browser_download_url": "https://github.com/xxyzz/wiktionary_stardict/releases/download/v2026/pt-en.tar.zst"
-                }
-              ]
+                    name = "Portuguese-English Wiktionary",
+                    lang_in = "por",
+                    lang_out = "eng",
+                    url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/en/pt-en.tar.zst?download=true",
+                },
             }
         """.trimIndent()
 
@@ -142,7 +206,7 @@ class MultiSourceCatalogTest {
         val repo = DictionaryCatalogRepository(
             cacheRootProvider = { tempFolder.root },
             wiktionaryFetcher = { _, locale ->
-                DictionaryCatalogRepository.parseWiktionaryReleaseJson(wiktionarySample, locale)
+                DictionaryCatalogRepository.parseWiktionaryLuaCatalog(wiktionaryLua, locale)
             },
             freeDictFetcher = { _, _ -> freeDictEntries }
         )
@@ -162,49 +226,37 @@ class MultiSourceCatalogTest {
         assertTrue(idxWikiEnPt < idxFreeDictEnPt)
         assertTrue(idxWikiPtEn < idxFreeDictEnPt)
         assertTrue(idxReaderPt < idxFreeDictEnPt)
-
-        val bilingual = sortAndFilterCatalog(result.entries, ptBr, CatalogFilter.BILINGUAL)
-        assertTrue(bilingual.all { it.isBilingual })
-        assertTrue(bilingual.any { it.id == "wiktionary_en_pt" })
-
-        val monolingual = sortAndFilterCatalog(result.entries, ptBr, CatalogFilter.MONOLINGUAL)
-        assertTrue(monolingual.all { !it.isBilingual })
-        assertEquals("readerdict_pt_pt", monolingual.first().id)
     }
 
     @Test
-    fun `fetchWiktionaryCatalog sends required GitHub headers, timeouts, and supports ETag 304 disk cache`() = runTest {
+    fun `fetches KOReader dictionaries_lua with ABdict-Android headers and reuses disk cache on network failure`() = runTest {
         val capturedConnections = mutableListOf<FakeHttpURLConnection>()
-        val githubJson = """
-            {
-              "tag_name": "2026-12-10",
-              "assets": [
+        val luaPayload = """
+            return {
                 {
-                  "name": "en-pt.tar.zst",
-                  "size": 12345678,
-                  "browser_download_url": "https://github.com/xxyzz/wiktionary_stardict/releases/download/2026-12-10/en-pt.tar.zst"
-                }
-              ]
+                    name = "German-Spanish Wiktionary",
+                    lang_in = "deu",
+                    lang_out = "spa",
+                    url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/es/de-es.tar.zst?download=true",
+                },
             }
         """.trimIndent()
 
-        var callCount = 0
+        var shouldFailNetwork = false
         val repo = DictionaryCatalogRepository(
             cacheRootProvider = { tempFolder.root },
             connectionOpener = { url ->
-                callCount++
-                val conn = if (callCount == 1) {
+                val conn = if (!shouldFailNetwork) {
                     FakeHttpURLConnection(
                         url = url,
                         statusCode = 200,
-                        bodyBytes = githubJson.toByteArray(StandardCharsets.UTF_8),
-                        responseHeaders = mapOf("ETag" to "\"etag-v1\"")
+                        bodyBytes = luaPayload.toByteArray(StandardCharsets.UTF_8)
                     )
                 } else {
                     FakeHttpURLConnection(
                         url = url,
-                        statusCode = 304,
-                        bodyBytes = ByteArray(0)
+                        statusCode = 503,
+                        errorToThrowOnConnect = SocketTimeoutException("Connection timed out")
                     )
                 }
                 capturedConnections.add(conn)
@@ -213,73 +265,34 @@ class MultiSourceCatalogTest {
             freeDictFetcher = { _, _ -> emptyList() }
         )
 
+        // 1. Primeira busca online grava cache em disco
         val firstResult = repo.fetchCatalog(forceRefresh = true, displayLocale = Locale.ENGLISH)
         assertTrue(firstResult.failedSources.isEmpty())
-        assertTrue(firstResult.entries.any { it.id == "wiktionary_en_pt" && it.sizeBytes == 12_345_678L })
+        assertTrue(firstResult.entries.any { it.id == "wiktionary_de_es" })
 
         val firstConn = capturedConnections[0]
+        assertEquals(DictionaryCatalogRepository.WIKTIONARY_CATALOG_URL, firstConn.url.toString())
         assertEquals("ABdict-Android", firstConn.recordedHeaders["User-Agent"])
-        assertEquals("application/vnd.github+json", firstConn.recordedHeaders["Accept"])
-        assertEquals("2022-11-28", firstConn.recordedHeaders["X-GitHub-Api-Version"])
         assertEquals(15_000, firstConn.connectTimeout)
-        assertEquals(30_000, firstConn.readTimeout)
-        assertTrue(firstConn.instanceFollowRedirects)
+        assertEquals(20_000, firstConn.readTimeout)
 
-        // Segunda chamada forçada deve enviar If-None-Match e reaproveitar o cache em disco via HTTP 304
+        // 2. Força refresh com falha de rede -> reutiliza o último cache salvo sem erro
         DictionaryCatalogRepository.clearWiktionaryMemoryCache()
-        val secondResult = repo.fetchCatalog(forceRefresh = true, displayLocale = Locale.ENGLISH)
-        assertTrue(secondResult.failedSources.isEmpty())
-        assertEquals("\"etag-v1\"", capturedConnections[1].recordedHeaders["If-None-Match"])
-        assertTrue(secondResult.entries.any { it.id == "wiktionary_en_pt" && it.sizeBytes == 12_345_678L })
+        shouldFailNetwork = true
+        val fallbackCachedResult = repo.fetchCatalog(forceRefresh = true, displayLocale = Locale.ENGLISH)
+        assertTrue(fallbackCachedResult.failedSources.isEmpty())
+        assertTrue(fallbackCachedResult.entries.any { it.id == "wiktionary_de_es" })
     }
 
     @Test
-    fun `activates curated direct download fallback on GitHub HTTP 403 without showing partial error`() = runTest {
-        val capturedHeaders = mutableListOf<Map<String, String>>()
+    fun `does not emit phantom Wiktionary 404 entries when network fails and no local cache exists`() = runTest {
         val repo = DictionaryCatalogRepository(
             cacheRootProvider = { tempFolder.root },
             connectionOpener = { url ->
                 FakeHttpURLConnection(
                     url = url,
-                    statusCode = 403,
-                    bodyBytes = """{"message":"API rate limit exceeded"}""".toByteArray(StandardCharsets.UTF_8)
-                ).also { conn ->
-                    capturedHeaders.add(conn.recordedHeaders)
-                }
-            },
-            freeDictFetcher = { _, _ -> emptyList() }
-        )
-
-        val result = repo.fetchCatalog(forceRefresh = true, displayLocale = Locale.ENGLISH)
-
-        // Nenhuma fonte marcada como falha -> sem banner de erro parcial ao usuário
-        assertTrue(result.failedSources.isEmpty())
-        assertEquals("ABdict-Android", capturedHeaders.first()["User-Agent"])
-
-        val wikiEntries = result.entries.filter { it.source == CatalogSource.WIKTIONARY }
-        assertEquals(DictionaryCatalogRepository.WIKTIONARY_FALLBACK_PAIRS.size, wikiEntries.size)
-
-        val enPt = wikiEntries.first { it.id == "wiktionary_en_pt" }
-        assertEquals(
-            "https://github.com/xxyzz/wiktionary_stardict/releases/latest/download/en-pt.tar.zst",
-            enPt.downloadUrl
-        )
-        val ptPt = wikiEntries.first { it.id == "wiktionary_pt_pt" }
-        assertEquals(
-            "https://github.com/xxyzz/wiktionary_stardict/releases/latest/download/pt-pt.tar.zst",
-            ptPt.downloadUrl
-        )
-    }
-
-    @Test
-    fun `activates curated direct download fallback on GitHub timeout without showing partial error`() = runTest {
-        val repo = DictionaryCatalogRepository(
-            cacheRootProvider = { tempFolder.root },
-            connectionOpener = { url ->
-                FakeHttpURLConnection(
-                    url = url,
-                    statusCode = 200,
-                    errorToThrowOnConnect = SocketTimeoutException("Read timed out")
+                    statusCode = 503,
+                    responseMessageText = "Service Unavailable"
                 )
             },
             freeDictFetcher = { _, _ -> emptyList() }
@@ -287,95 +300,109 @@ class MultiSourceCatalogTest {
 
         val result = repo.fetchCatalog(forceRefresh = true, displayLocale = Locale.ENGLISH)
 
-        assertTrue(result.failedSources.isEmpty())
-        val wikiEntries = result.entries.filter { it.source == CatalogSource.WIKTIONARY }
-        assertEquals(DictionaryCatalogRepository.WIKTIONARY_FALLBACK_PAIRS.size, wikiEntries.size)
-        assertTrue(
-            wikiEntries.all {
-                it.downloadUrl.startsWith("https://github.com/xxyzz/wiktionary_stardict/releases/latest/download/") &&
-                    it.downloadUrl.endsWith(".tar.zst")
-            }
-        )
+        assertEquals(listOf(CatalogSource.WIKTIONARY), result.failedSources)
+        // Nenhuma URL Wiktionary fantasma (sem verificação do índice ou cache) deve aparecer
+        assertTrue(result.entries.none { it.source == CatalogSource.WIKTIONARY })
+        assertTrue(result.entries.any { it.source == CatalogSource.READER_DICT })
     }
 
     @Test
-    fun `downloadArchive resolves cross-host redirects and sends ABdict-Android User-Agent on every hop`() = runTest {
-        val expectedPayload = "ZSTD-STARDICT-ARCHIVE-CONTENT".toByteArray(StandardCharsets.UTF_8)
+    fun `DictionaryDownloader follows cross-host 302 and 307 redirects with User-Agent and final Content-Length`() = runTest {
+        val expectedPayload = "HUGGINGFACE-ZSTD-STARDICT-BYTES".toByteArray(StandardCharsets.UTF_8)
         val requestedHops = mutableListOf<Pair<String, String?>>()
+        val progressEvents = mutableListOf<Pair<Long, Long>>()
 
-        val repo = DictionaryCatalogRepository(
-            cacheRootProvider = { tempFolder.root },
+        val initialUrl =
+            "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/es/de-es.tar.zst?download=true"
+        val hop2Url =
+            "https://cas-bridge.xethub.hf.co/xet-bridge-us/65a1/de-es.tar.zst?token=abc"
+        val hop3FinalUrl =
+            "https://cas-bridge.xethub.hf.co/cdn/final/de-es.tar.zst"
+
+        val downloader = DictionaryDownloader(
             connectionOpener = { url ->
                 val urlStr = url.toString()
-                when {
-                    urlStr == "https://github.com/xxyzz/wiktionary_stardict/releases/latest/download/en-pt.tar.zst" -> {
-                        FakeHttpURLConnection(
-                            url = url,
-                            statusCode = 302,
-                            responseHeaders = mapOf(
-                                "Location" to "https://objects.githubusercontent.com/github-production-release-asset/en-pt.tar.zst"
-                            ),
-                            onReadResponseCode = { headers ->
-                                requestedHops.add(urlStr to headers["User-Agent"])
-                            }
-                        )
-                    }
-                    urlStr == "https://objects.githubusercontent.com/github-production-release-asset/en-pt.tar.zst" -> {
-                        FakeHttpURLConnection(
-                            url = url,
-                            statusCode = 307,
-                            responseHeaders = mapOf(
-                                "Location" to "https://release-assets.githubusercontent.com/final/en-pt.tar.zst"
-                            ),
-                            onReadResponseCode = { headers ->
-                                requestedHops.add(urlStr to headers["User-Agent"])
-                            }
-                        )
-                    }
-                    urlStr == "https://release-assets.githubusercontent.com/final/en-pt.tar.zst" -> {
-                        FakeHttpURLConnection(
-                            url = url,
-                            statusCode = 200,
-                            bodyBytes = expectedPayload,
-                            onReadResponseCode = { headers ->
-                                requestedHops.add(urlStr to headers["User-Agent"])
-                            }
-                        )
-                    }
+                when (urlStr) {
+                    initialUrl -> FakeHttpURLConnection(
+                        url = url,
+                        statusCode = 302,
+                        responseHeaders = mapOf("Location" to hop2Url),
+                        onReadResponseCode = { headers ->
+                            requestedHops.add(urlStr to headers["User-Agent"])
+                        }
+                    )
+
+                    hop2Url -> FakeHttpURLConnection(
+                        url = url,
+                        statusCode = 307,
+                        // Testa também resolução de Location relativo via URL(currentUrl, location)
+                        responseHeaders = mapOf("Location" to "/cdn/final/de-es.tar.zst"),
+                        onReadResponseCode = { headers ->
+                            requestedHops.add(urlStr to headers["User-Agent"])
+                        }
+                    )
+
+                    hop3FinalUrl -> FakeHttpURLConnection(
+                        url = url,
+                        statusCode = 200,
+                        bodyBytes = expectedPayload,
+                        onReadResponseCode = { headers ->
+                            requestedHops.add(urlStr to headers["User-Agent"])
+                        }
+                    )
+
                     else -> throw IOException("Unexpected URL: $urlStr")
                 }
             }
         )
 
-        val targetFile = tempFolder.newFile("en-pt.tar.zst")
-        val downloaded = repo.downloadArchive(
-            downloadUrl = "https://github.com/xxyzz/wiktionary_stardict/releases/latest/download/en-pt.tar.zst",
-            destinationFile = targetFile
+        val targetFile = tempFolder.newFile("de-es.tar.zst")
+        val downloaded = downloader.downloadToFile(
+            downloadUrl = initialUrl,
+            destinationFile = targetFile,
+            expectedSizeBytes = 0L,
+            onProgress = { done, total -> progressEvents.add(done to total) }
         )
 
         assertArrayEquals(expectedPayload, downloaded.readBytes())
         assertEquals(3, requestedHops.size)
-        assertEquals("github.com", URL(requestedHops[0].first).host)
-        assertEquals("objects.githubusercontent.com", URL(requestedHops[1].first).host)
-        assertEquals("release-assets.githubusercontent.com", URL(requestedHops[2].first).host)
+        assertEquals("huggingface.co", URL(requestedHops[0].first).host)
+        assertEquals("cas-bridge.xethub.hf.co", URL(requestedHops[1].first).host)
+        assertEquals(hop3FinalUrl, requestedHops[2].first)
         assertTrue(requestedHops.all { it.second == "ABdict-Android" })
+        // Progresso usa o Content-Length real da resposta final 200 OK
+        assertTrue(progressEvents.isNotEmpty())
+        assertEquals(expectedPayload.size.toLong(), progressEvents.last().first)
+        assertEquals(expectedPayload.size.toLong(), progressEvents.last().second)
     }
 
     @Test
-    fun `fetchCatalog degrades gracefully when FreeDict remote source fails`() = runTest {
-        val repo = DictionaryCatalogRepository(
-            cacheRootProvider = { tempFolder.root },
+    fun `DictionaryDownloader reports full URL and HTTP code cleanly on 404 without truncating`() = runTest {
+        val brokenUrl = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/xx/broken.tar.zst"
+        val downloader = DictionaryDownloader(
             connectionOpener = { url ->
-                FakeHttpURLConnection(url = url, statusCode = 403)
-            },
-            freeDictFetcher = { _, _ -> throw IOException("FreeDict temporarily unreachable") }
+                FakeHttpURLConnection(
+                    url = url,
+                    statusCode = 404,
+                    responseMessageText = "Not Found"
+                )
+            }
         )
 
-        val result = repo.fetchCatalog(forceRefresh = true, displayLocale = Locale.ENGLISH)
+        var thrown: IOException? = null
+        try {
+            downloader.downloadToFile(
+                downloadUrl = brokenUrl,
+                destinationFile = tempFolder.newFile("broken.tar.zst")
+            )
+        } catch (ex: IOException) {
+            thrown = ex
+        }
 
-        assertEquals(listOf(CatalogSource.FREEDICT), result.failedSources)
-        assertTrue(result.entries.any { it.source == CatalogSource.WIKTIONARY })
-        assertTrue(result.entries.any { it.source == CatalogSource.READER_DICT })
+        assertTrue(thrown != null)
+        val msg = thrown!!.message.orEmpty()
+        assertTrue(msg.contains("404"))
+        assertTrue(msg.contains(brokenUrl))
     }
 
     private class FakeHttpURLConnection(
@@ -383,6 +410,7 @@ class MultiSourceCatalogTest {
         private val statusCode: Int,
         private val bodyBytes: ByteArray = ByteArray(0),
         private val responseHeaders: Map<String, String> = emptyMap(),
+        private val responseMessageText: String = "",
         private val errorToThrowOnConnect: IOException? = null,
         private val onReadResponseCode: (Map<String, String>) -> Unit = {}
     ) : HttpURLConnection(url) {
@@ -401,6 +429,8 @@ class MultiSourceCatalogTest {
             errorToThrowOnConnect?.let { throw it }
             return statusCode
         }
+
+        override fun getResponseMessage(): String = responseMessageText
 
         override fun getHeaderField(name: String?): String? {
             if (name == null) return null

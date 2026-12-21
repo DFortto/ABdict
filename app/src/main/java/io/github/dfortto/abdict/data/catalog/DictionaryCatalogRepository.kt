@@ -2,48 +2,42 @@
 package io.github.dfortto.abdict.data.catalog
 
 import io.github.dfortto.abdict.data.SafeLog
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import java.io.BufferedInputStream
-import java.io.BufferedReader
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.IOException
-import java.io.InputStreamReader
-import java.io.Reader
-import java.io.StringReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.util.Locale
-import kotlin.coroutines.coroutineContext
 
 /**
  * Agregador multi-fonte de dicionários gratuitos e open-source em formato StarDict:
- * 1. **Wiktionary StarDict** (`xxyzz/wiktionary_stardict`, `.tar.zst`, bilíngues e monolíngues completos)
- *    - Usa cabeçalhos oficiais da API do GitHub (`User-Agent: ABdict-Android`, `Accept`, `X-GitHub-Api-Version`),
- *      parsing em streaming sem sobrecarga de RAM, cache em disco de 24h com `ETag`/`If-None-Match`
- *      e fallback direto imune a rate limit (`releases/latest/download/{pair}.tar.zst`).
+ * 1. **Wiktionary StarDict** — carregado exclusivamente do índice oficial `dictionaries.lua` do
+ *    KOReader (mantido pelo autor do `wiktionary_stardict`, com URLs `.tar.zst` no Hugging Face),
+ *    com cache em disco de 24h e reaproveitamento do último cache salvo em caso de falha de rede.
+ *    Nenhuma URL fantasma é montada manualmente.
  * 2. **reader.dict** (`reader-dict.com`, `.zip`, monolíngues curados)
  * 3. **FreeDict** (`freedict.org/freedict-database.json`, `.tar.xz`, filtrado para >= 5.000 verbetes)
  */
 class DictionaryCatalogRepository(
     private val cacheRootProvider: () -> File = { File(System.getProperty("java.io.tmpdir") ?: "/tmp") },
     private val connectionOpener: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
+    private val downloader: DictionaryDownloader = DictionaryDownloader(connectionOpener),
     private val freeDictRepository: FreeDictCatalogRepository = FreeDictCatalogRepository(
         cacheRootProvider = cacheRootProvider,
-        connectionOpener = connectionOpener
+        connectionOpener = connectionOpener,
+        downloader = downloader
     ),
     private val wiktionaryFetcher: suspend (forceRefresh: Boolean, displayLocale: Locale) -> List<CatalogDictionary> = { force, locale ->
         fetchWiktionaryCatalog(
             cacheRootProvider = cacheRootProvider,
             forceRefresh = force,
             displayLocale = locale,
-            connectionOpener = connectionOpener
+            downloader = downloader
         )
     },
     private val freeDictFetcher: suspend (forceRefresh: Boolean, displayLocale: Locale) -> List<FreeDictCatalogEntry> = { force, locale ->
@@ -68,14 +62,11 @@ class DictionaryCatalogRepository(
         val freeDictResult = freeDictDeferred.await()
 
         val failedSources = mutableListOf<CatalogSource>()
+        // Nunca exibe entradas Wiktionary cuja URL não tenha vindo verificada do índice ou cache local.
         val wiktionaryEntries = wiktionaryResult.getOrElse { error ->
-            SafeLog.w(
-                "Falha no carregador Wiktionary; ativando lista fallback direta sem erro ao usuário.",
-                error
-            )
-            buildWiktionaryFallbackEntries(displayLocale)
-        }.ifEmpty {
-            buildWiktionaryFallbackEntries(displayLocale)
+            SafeLog.w("Falha ao carregar catálogo Wiktionary oficial (dictionaries.lua).", error)
+            failedSources.add(CatalogSource.WIKTIONARY)
+            emptyList()
         }
         val freeDictEntries = freeDictResult.getOrElse { error ->
             SafeLog.w("Falha ao carregar catálogo FreeDict.", error)
@@ -112,7 +103,7 @@ class DictionaryCatalogRepository(
         destinationFile: File,
         expectedSizeBytes: Long = 0L,
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> }
-    ): File = freeDictRepository.downloadArchive(
+    ): File = downloader.downloadToFile(
         downloadUrl = downloadUrl,
         destinationFile = destinationFile,
         expectedSizeBytes = expectedSizeBytes,
@@ -120,18 +111,13 @@ class DictionaryCatalogRepository(
     )
 
     companion object {
-        const val WIKTIONARY_LATEST_RELEASE_URL =
-            "https://api.github.com/repos/xxyzz/wiktionary_stardict/releases/latest"
-        const val WIKTIONARY_DIRECT_DOWNLOAD_PREFIX =
-            "https://github.com/xxyzz/wiktionary_stardict/releases/latest/download/"
-        const val WIKTIONARY_CACHE_FILENAME = "wiktionary_catalog_cache.json"
-        private const val WIKTIONARY_ETAG_FILENAME = "wiktionary_catalog_cache.etag"
+        const val WIKTIONARY_CATALOG_URL =
+            "https://raw.githubusercontent.com/koreader/koreader/master/frontend/ui/data/dictionaries.lua"
+        const val WIKTIONARY_CACHE_FILENAME = "wiktionary_dictionaries_lua_cache.lua"
         private const val CACHE_TTL_MS = 24L * 60L * 60L * 1000L
         const val CONNECT_TIMEOUT_MS = 15_000
-        const val READ_TIMEOUT_MS = 30_000
-        const val USER_AGENT = "ABdict-Android"
-        const val GITHUB_ACCEPT_HEADER = "application/vnd.github+json"
-        const val GITHUB_API_VERSION_HEADER = "2022-11-28"
+        const val READ_TIMEOUT_MS = 20_000
+        const val USER_AGENT = DictionaryDownloader.USER_AGENT
         const val DEFAULT_MIN_FREEDICT_HEADWORDS = 5_000
 
         /**
@@ -154,39 +140,15 @@ class DictionaryCatalogRepository(
             "pt-pt", "en-en", "es-es", "fr-fr", "de-de", "it-it", "ru-ru", "el-el", "sv-sv", "ca-ca"
         )
 
-        private val POPULAR_ISO1_RANK: Map<String, Int> = POPULAR_ISO1_PAIRS
+        internal val POPULAR_ISO1_RANK: Map<String, Int> = POPULAR_ISO1_PAIRS
             .withIndex()
             .associate { (idx, pair) -> pair to idx }
-
-        /**
-         * Lista curada embutida para fallback direto sem API do GitHub (imune ao rate limit de 60 req/h),
-         * apontando para `releases/latest/download/{pair}.tar.zst`.
-         */
-        val WIKTIONARY_FALLBACK_PAIRS: List<String> = listOf(
-            "en-pt", "pt-en",
-            "en-es", "es-en",
-            "en-fr", "fr-en",
-            "en-de", "de-en",
-            "en-it", "it-en",
-            "en-ru", "ru-en",
-            "en-ja", "ja-en",
-            "en-zh", "zh-en",
-            "es-pt", "pt-es",
-            "fr-pt", "pt-fr",
-            "de-pt", "pt-de",
-            "en-en", "pt-pt", "es-es", "fr-fr", "de-de", "it-it"
-        )
 
         /**
          * Lista curada de dicionários monolíngues gratuitos do projeto open-source reader.dict.
          */
         val CURATED_READER_DICT_LANGS: List<String> = listOf(
             "pt", "en", "es", "fr", "de", "it", "ru", "el", "sv", "ca"
-        )
-
-        private val WIKTIONARY_ASSET_REGEX = Regex(
-            pattern = """^([a-z]{2,3}(?:_[a-z]{2})?)-([a-z]{2,3}(?:_[a-z]{2})?)\.(tar\.zst|tzst|tar\.xz|tar\.bz2|tar\.gz|zip)$""",
-            option = RegexOption.IGNORE_CASE
         )
 
         @Volatile
@@ -208,13 +170,11 @@ class DictionaryCatalogRepository(
             cacheRootProvider: () -> File,
             forceRefresh: Boolean,
             displayLocale: Locale,
-            connectionOpener: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
+            downloader: DictionaryDownloader = DictionaryDownloader()
         ): List<CatalogDictionary> = withContext(Dispatchers.IO) {
             val now = System.currentTimeMillis()
             val localeTag = displayLocale.toLanguageTag()
-            val cacheDir = cacheRootProvider()
-            val diskFile = File(cacheDir, WIKTIONARY_CACHE_FILENAME)
-            val etagFile = File(cacheDir, WIKTIONARY_ETAG_FILENAME)
+            val diskFile = File(cacheRootProvider(), WIKTIONARY_CACHE_FILENAME)
 
             if (!forceRefresh) {
                 val cachedMem = wiktionaryMemoryCache
@@ -236,41 +196,35 @@ class DictionaryCatalogRepository(
                 }
             }
 
-            val existingEtag = if (diskFile.isFile && etagFile.isFile) {
-                runCatching { etagFile.readText(StandardCharsets.UTF_8).trim() }
-                    .getOrNull()
-                    ?.takeIf { it.isNotEmpty() }
-            } else {
-                null
-            }
-
+            var lastError: Throwable? = null
             try {
-                val fetched = fetchWiktionaryFromGitHubApi(
-                    urlString = WIKTIONARY_LATEST_RELEASE_URL,
-                    diskCacheFile = diskFile,
-                    etagFile = etagFile,
-                    ifNoneMatch = existingEtag,
-                    displayLocale = displayLocale,
-                    nowMs = now,
-                    connectionOpener = connectionOpener
+                val luaText = downloader.downloadText(
+                    urlString = WIKTIONARY_CATALOG_URL,
+                    connectTimeoutMs = CONNECT_TIMEOUT_MS,
+                    readTimeoutMs = READ_TIMEOUT_MS,
+                    acceptHeader = "text/plain, */*"
                 )
-                if (fetched.isNotEmpty()) {
-                    wiktionaryMemoryCache = fetched
+                val parsed = parseWiktionaryLuaCatalog(luaText, displayLocale)
+                if (parsed.isNotEmpty()) {
+                    writeCacheAtomically(diskFile, luaText)
+                    wiktionaryMemoryCache = parsed
                     wiktionaryCacheLocaleTag = localeTag
                     wiktionaryCacheTimestampMs = now
-                    return@withContext fetched
+                    return@withContext parsed
                 }
-                SafeLog.w("GitHub API para xxyzz/wiktionary_stardict retornou 0 assets StarDict válidos.")
+                lastError = IOException("KOReader dictionaries.lua returned no verified wiktionary_stardict .tar.zst entries.")
+                SafeLog.w(lastError.message.orEmpty())
             } catch (throwable: Throwable) {
-                if (throwable is kotlinx.coroutines.CancellationException) throw throwable
+                if (throwable is CancellationException) throw throwable
+                lastError = throwable
                 SafeLog.w(
-                    "Wiktionary GitHub API indisponível (${throwable.javaClass.simpleName}: ${throwable.message}); " +
-                        "tentando cache em disco ou fallback direto.",
+                    "Falha ao baixar índice Wiktionary em $WIKTIONARY_CATALOG_URL (${throwable.javaClass.simpleName}: ${throwable.message}); " +
+                        "tentando reutilizar o último cache local salvo.",
                     throwable
                 )
             }
 
-            // Fallback 1: reutiliza cache em disco mesmo expirado se estiver íntegro.
+            // Em caso de falha de rede, reutiliza o último cache salvo (mesmo expirado).
             if (diskFile.isFile) {
                 val staleDiskEntries = readWiktionaryEntriesFromDiskFile(diskFile, displayLocale)
                 if (!staleDiskEntries.isNullOrEmpty()) {
@@ -281,282 +235,42 @@ class DictionaryCatalogRepository(
                 }
             }
 
-            // Fallback 2: lista curada embutida com links diretos do GitHub Releases (sem rate limit de API).
-            buildWiktionaryFallbackEntries(displayLocale)
+            // Sem índice online nem cache local: não inventa links 404 fantasma.
+            throw lastError ?: IOException("Unable to load Wiktionary catalog from $WIKTIONARY_CATALOG_URL")
         }
 
-        private suspend fun fetchWiktionaryFromGitHubApi(
-            urlString: String,
-            diskCacheFile: File,
-            etagFile: File,
-            ifNoneMatch: String?,
-            displayLocale: Locale,
-            nowMs: Long,
-            connectionOpener: (URL) -> HttpURLConnection
-        ): List<CatalogDictionary> {
-            coroutineContext.ensureActive()
-            val connection = connectionOpener(URL(urlString)).apply {
-                requestMethod = "GET"
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
-                instanceFollowRedirects = true
-                setRequestProperty("User-Agent", USER_AGENT)
-                setRequestProperty("Accept", GITHUB_ACCEPT_HEADER)
-                setRequestProperty("X-GitHub-Api-Version", GITHUB_API_VERSION_HEADER)
-                if (!ifNoneMatch.isNullOrBlank()) {
-                    setRequestProperty("If-None-Match", ifNoneMatch)
-                }
-            }
-
-            return try {
-                val code = connection.responseCode
-                if (code == HttpURLConnection.HTTP_NOT_MODIFIED && diskCacheFile.isFile) {
-                    runCatching { diskCacheFile.setLastModified(nowMs) }
-                    return readWiktionaryEntriesFromDiskFile(diskCacheFile, displayLocale).orEmpty()
-                }
-                if (code !in 200..299) {
-                    SafeLog.w("Wiktionary GitHub API retornou HTTP $code para $urlString")
-                    throw IOException("GitHub API returned HTTP $code")
-                }
-
-                // Copia a resposta em streaming direto para arquivo temporário em disco e faz parse
-                // em streaming sem carregar ~955 assets inteiros como String/DOM na RAM.
-                diskCacheFile.parentFile?.mkdirs()
-                val tempFile = File(diskCacheFile.parentFile, "${diskCacheFile.name}.tmp")
-                try {
-                    BufferedInputStream(connection.inputStream, 16 * 1024).use { input ->
-                        FileOutputStream(tempFile).use { output ->
-                            val buffer = ByteArray(16 * 1024)
-                            while (true) {
-                                coroutineContext.ensureActive()
-                                val read = input.read(buffer)
-                                if (read <= 0) break
-                                output.write(buffer, 0, read)
-                            }
-                        }
-                    }
-
-                    val parsed = readWiktionaryEntriesFromDiskFile(tempFile, displayLocale).orEmpty()
-                    if (parsed.isNotEmpty()) {
-                        if (diskCacheFile.exists()) {
-                            diskCacheFile.delete()
-                        }
-                        if (!tempFile.renameTo(diskCacheFile)) {
-                            tempFile.copyTo(diskCacheFile, overwrite = true)
-                            tempFile.delete()
-                        }
-                        val responseEtag = connection.getHeaderField("ETag")?.trim()
-                        if (!responseEtag.isNullOrEmpty()) {
-                            runCatching { etagFile.writeText(responseEtag, StandardCharsets.UTF_8) }
-                        }
-                    } else {
-                        tempFile.delete()
-                    }
-                    parsed
-                } catch (e: Throwable) {
-                    runCatching { tempFile.delete() }
-                    throw e
-                }
-            } finally {
-                connection.disconnect()
-            }
-        }
+        fun parseWiktionaryLuaCatalog(
+            luaContent: String,
+            displayLocale: Locale = Locale.ENGLISH
+        ): List<CatalogDictionary> = WiktionaryCatalogParser.parseToCatalogDictionaries(
+            luaContent = luaContent,
+            displayLocale = displayLocale,
+            popularRankMap = POPULAR_ISO1_RANK
+        )
 
         private fun readWiktionaryEntriesFromDiskFile(
             file: File,
             displayLocale: Locale
         ): List<CatalogDictionary>? = runCatching {
-            InputStreamReader(BufferedInputStream(FileInputStream(file), 16 * 1024), StandardCharsets.UTF_8).use { reader ->
-                parseWiktionaryReleaseJsonStream(reader, displayLocale)
-            }
+            val content = file.readText(StandardCharsets.UTF_8)
+            parseWiktionaryLuaCatalog(content, displayLocale)
         }.onFailure { ex ->
             SafeLog.w("Falha ao ler/parsear cache Wiktionary em ${file.name}: ${ex.message}", ex)
         }.getOrNull()
 
-        /**
-         * Constrói a lista curada de fallback direto do Wiktionary (`releases/latest/download/{pair}.tar.zst`),
-         * imune ao rate limit da API REST do GitHub.
-         */
-        fun buildWiktionaryFallbackEntries(
-            displayLocale: Locale = Locale.ENGLISH
-        ): List<CatalogDictionary> = WIKTIONARY_FALLBACK_PAIRS.mapNotNull { pair ->
-            val parts = pair.split('-', limit = 2)
-            if (parts.size != 2) return@mapNotNull null
-            buildWiktionaryCatalogEntry(
-                sourceCode = parts[0].lowercase(Locale.ROOT),
-                targetCode = parts[1].lowercase(Locale.ROOT),
-                downloadUrl = "$WIKTIONARY_DIRECT_DOWNLOAD_PREFIX$pair.tar.zst",
-                sizeBytes = null,
-                tagName = null,
-                displayLocale = displayLocale
-            )
-        }
-
-        /**
-         * Faz parse da resposta JSON de `releases/latest` do repositório `xxyzz/wiktionary_stardict`,
-         * extraindo todos os assets `.tar.zst` (bilíngues como `en-pt.tar.zst` e monolíngues como
-         * `de-de.tar.zst`) usando leitura em streaming.
-         */
-        fun parseWiktionaryReleaseJson(
-            jsonText: String,
-            displayLocale: Locale = Locale.ENGLISH
-        ): List<CatalogDictionary> = parseWiktionaryReleaseJsonStream(
-            reader = StringReader(jsonText),
-            displayLocale = displayLocale
-        )
-
-        /**
-         * Parser em streaming (baixo uso de memória) focado exclusivamente nos campos `tag_name` e
-         * `assets[].{name, size, browser_download_url}` do JSON de releases do GitHub (~955 assets).
-         */
-        fun parseWiktionaryReleaseJsonStream(
-            reader: Reader,
-            displayLocale: Locale = Locale.ENGLISH
-        ): List<CatalogDictionary> {
-            val scanner = StreamingJsonScanner(BufferedReader(reader, 16 * 1024))
-            var tagName: String? = null
-            val rawAssets = ArrayList<RawWiktionaryAsset>()
-
-            if (!scanner.tryConsume('{')) return emptyList()
-            while (true) {
-                scanner.skipWhitespace()
-                if (scanner.tryConsume('}')) break
-                val key = scanner.readString()
-                scanner.expect(':')
-                when (key) {
-                    "tag_name" -> {
-                        tagName = scanner.readNullableString()?.trim()?.takeIf { it.isNotEmpty() }
-                    }
-                    "assets" -> {
-                        if (scanner.tryConsume('[')) {
-                            while (true) {
-                                scanner.skipWhitespace()
-                                if (scanner.tryConsume(']')) break
-                                readSingleAssetObject(scanner)?.let { rawAssets.add(it) }
-                                scanner.skipWhitespace()
-                                if (!scanner.tryConsume(',')) {
-                                    scanner.expect(']')
-                                    break
-                                }
-                            }
-                        } else {
-                            scanner.skipValue()
-                        }
-                    }
-                    else -> scanner.skipValue()
+        private fun writeCacheAtomically(diskFile: File, content: String) {
+            runCatching {
+                diskFile.parentFile?.mkdirs()
+                val tmp = File(diskFile.parentFile, "${diskFile.name}.tmp")
+                tmp.writeText(content, StandardCharsets.UTF_8)
+                if (diskFile.exists()) {
+                    diskFile.delete()
                 }
-                scanner.skipWhitespace()
-                if (!scanner.tryConsume(',')) {
-                    scanner.expect('}')
-                    break
+                if (!tmp.renameTo(diskFile)) {
+                    tmp.copyTo(diskFile, overwrite = true)
+                    tmp.delete()
                 }
             }
-
-            val result = ArrayList<CatalogDictionary>(rawAssets.size)
-            val seenIds = HashSet<String>()
-            for (asset in rawAssets) {
-                val match = WIKTIONARY_ASSET_REGEX.matchEntire(asset.name) ?: continue
-                val url = asset.downloadUrl
-                if (!url.startsWith("https://", ignoreCase = true) && !url.startsWith("http://", ignoreCase = true)) {
-                    continue
-                }
-                val sourceCode = match.groupValues[1].lowercase(Locale.ROOT)
-                val targetCode = match.groupValues[2].lowercase(Locale.ROOT)
-                val id = "wiktionary_${sourceCode}_${targetCode}"
-                if (!seenIds.add(id)) continue
-
-                result.add(
-                    buildWiktionaryCatalogEntry(
-                        sourceCode = sourceCode,
-                        targetCode = targetCode,
-                        downloadUrl = url,
-                        sizeBytes = asset.sizeBytes,
-                        tagName = tagName,
-                        displayLocale = displayLocale
-                    )
-                )
-            }
-            return result
-        }
-
-        private fun readSingleAssetObject(scanner: StreamingJsonScanner): RawWiktionaryAsset? {
-            if (!scanner.tryConsume('{')) {
-                scanner.skipValue()
-                return null
-            }
-            var name: String? = null
-            var sizeBytes: Long? = null
-            var downloadUrl: String? = null
-
-            while (true) {
-                scanner.skipWhitespace()
-                if (scanner.tryConsume('}')) break
-                val key = scanner.readString()
-                scanner.expect(':')
-                when (key) {
-                    "name" -> name = scanner.readNullableString()?.trim()
-                    "browser_download_url" -> downloadUrl = scanner.readNullableString()?.trim()
-                    "size" -> sizeBytes = scanner.readNullableLong()?.takeIf { it > 0L }
-                    else -> scanner.skipValue()
-                }
-                scanner.skipWhitespace()
-                if (!scanner.tryConsume(',')) {
-                    scanner.expect('}')
-                    break
-                }
-            }
-
-            val validName = name?.takeIf { it.isNotEmpty() } ?: return null
-            val validUrl = downloadUrl?.takeIf { it.isNotEmpty() } ?: return null
-            return RawWiktionaryAsset(name = validName, sizeBytes = sizeBytes, downloadUrl = validUrl)
-        }
-
-        private fun buildWiktionaryCatalogEntry(
-            sourceCode: String,
-            targetCode: String,
-            downloadUrl: String,
-            sizeBytes: Long?,
-            tagName: String?,
-            displayLocale: Locale
-        ): CatalogDictionary {
-            val id = "wiktionary_${sourceCode}_${targetCode}"
-            val isBilingual = !sourceCode.equals(targetCode, ignoreCase = true)
-            val sourceName = FreeDictLanguageNames.resolveDisplayName(sourceCode, displayLocale)
-            val targetName = FreeDictLanguageNames.resolveDisplayName(targetCode, displayLocale)
-            val title = if (isBilingual) "$sourceName → $targetName" else sourceName
-
-            val iso1Pair = "${FreeDictLanguageNames.normalizeToIso1(sourceCode)}-${FreeDictLanguageNames.normalizeToIso1(targetCode)}"
-            val popularRank = POPULAR_ISO1_RANK[iso1Pair] ?: Int.MAX_VALUE
-            val isPopular = popularRank != Int.MAX_VALUE
-
-            val searchText = buildString {
-                append(sourceCode).append('-').append(targetCode).append(' ')
-                append(iso1Pair).append(' ')
-                append(title.lowercase(Locale.ROOT)).append(' ')
-                append(FreeDictLanguageNames.buildSearchAliases(sourceCode, displayLocale)).append(' ')
-                if (isBilingual) {
-                    append(FreeDictLanguageNames.buildSearchAliases(targetCode, displayLocale)).append(' ')
-                }
-                append("wiktionary cc by-sa 4.0")
-            }
-
-            return CatalogDictionary(
-                id = id,
-                title = title,
-                sourceLang = sourceCode,
-                targetLang = targetCode,
-                isBilingual = isBilingual,
-                sourceName = CatalogSource.WIKTIONARY.displayName,
-                source = CatalogSource.WIKTIONARY,
-                entryCount = null,
-                sizeBytes = sizeBytes,
-                license = "CC BY-SA 4.0",
-                downloadUrl = downloadUrl,
-                version = tagName,
-                isPopular = isPopular,
-                popularRank = popularRank,
-                searchText = searchText
-            )
         }
 
         fun buildReaderDictCuratedEntries(
@@ -592,8 +306,10 @@ class DictionaryCatalogRepository(
         }
 
         fun archiveFileNameFor(entry: CatalogDictionary): String {
-            val urlPath = runCatching { URL(entry.downloadUrl).path }.getOrDefault(entry.downloadUrl)
-            val rawName = urlPath.substringAfterLast('/').trim()
+            val cleanPath = runCatching { URL(entry.downloadUrl).path }
+                .getOrDefault(WiktionaryCatalogParser.stripUrlQueryAndFragment(entry.downloadUrl))
+                .let { WiktionaryCatalogParser.stripUrlQueryAndFragment(it) }
+            val rawName = cleanPath.substringAfterLast('/').trim()
             val lower = rawName.lowercase(Locale.ROOT)
             return when {
                 lower.endsWith(".tar.zst") ||
@@ -630,211 +346,6 @@ class DictionaryCatalogRepository(
                 popularRank = unifiedRank,
                 searchText = "$searchText freedict"
             )
-        }
-    }
-
-    private data class RawWiktionaryAsset(
-        val name: String,
-        val sizeBytes: Long?,
-        val downloadUrl: String
-    )
-
-    /**
-     * Scanner JSON em streaming sobre [Reader] com buffer de 1 caractere: permite percorrer JSONs
-     * grandes do GitHub (~955 assets) pulando campos irrelevantes sem materializar árvores na RAM.
-     */
-    private class StreamingJsonScanner(private val reader: Reader) {
-        private var lookahead: Int = -2 // -2 = vazio, -1 = EOF
-
-        private fun peekChar(): Int {
-            if (lookahead == -2) {
-                lookahead = reader.read()
-            }
-            return lookahead
-        }
-
-        private fun nextChar(): Int {
-            val ch = peekChar()
-            lookahead = -2
-            return ch
-        }
-
-        fun skipWhitespace() {
-            while (true) {
-                val ch = peekChar()
-                if (ch == -1 || !ch.toChar().isWhitespace()) return
-                nextChar()
-            }
-        }
-
-        fun tryConsume(expected: Char): Boolean {
-            skipWhitespace()
-            if (peekChar() == expected.code) {
-                nextChar()
-                return true
-            }
-            return false
-        }
-
-        fun expect(expected: Char) {
-            if (!tryConsume(expected)) {
-                throw IOException("Expected '$expected' in JSON stream")
-            }
-        }
-
-        fun readNullableString(): String? {
-            skipWhitespace()
-            return when (peekChar()) {
-                '"'.code -> readString()
-                'n'.code -> {
-                    consumeLiteral("null")
-                    null
-                }
-                else -> {
-                    skipValue()
-                    null
-                }
-            }
-        }
-
-        fun readNullableLong(): Long? {
-            skipWhitespace()
-            val ch = peekChar()
-            return when {
-                ch == 'n'.code -> {
-                    consumeLiteral("null")
-                    null
-                }
-                ch == '"'.code -> readString().trim().toLongOrNull()
-                ch == '-'.code || ch in '0'.code..'9'.code -> readNumberToken().toLongOrNull()
-                else -> {
-                    skipValue()
-                    null
-                }
-            }
-        }
-
-        fun readString(): String {
-            expect('"')
-            val sb = StringBuilder()
-            while (true) {
-                val ch = nextChar()
-                if (ch == -1) throw IOException("Unterminated string in JSON stream")
-                when (val c = ch.toChar()) {
-                    '"' -> return sb.toString()
-                    '\\' -> {
-                        val esc = nextChar()
-                        if (esc == -1) throw IOException("Unterminated escape in JSON stream")
-                        when (val e = esc.toChar()) {
-                            '"' -> sb.append('"')
-                            '\\' -> sb.append('\\')
-                            '/' -> sb.append('/')
-                            'b' -> sb.append('\b')
-                            'f' -> sb.append('\u000C')
-                            'n' -> sb.append('\n')
-                            'r' -> sb.append('\r')
-                            't' -> sb.append('\t')
-                            'u' -> {
-                                val hex = CharArray(4)
-                                for (i in 0 until 4) {
-                                    val h = nextChar()
-                                    if (h == -1) throw IOException("Incomplete unicode escape")
-                                    hex[i] = h.toChar()
-                                }
-                                val codePoint = String(hex).toIntOrNull(16)
-                                    ?: throw IOException("Invalid unicode escape")
-                                sb.append(codePoint.toChar())
-                            }
-                            else -> sb.append(e)
-                        }
-                    }
-                    else -> sb.append(c)
-                }
-            }
-        }
-
-        fun skipValue() {
-            skipWhitespace()
-            when (val ch = peekChar()) {
-                '{'.code -> {
-                    nextChar()
-                    while (true) {
-                        skipWhitespace()
-                        if (tryConsume('}')) return
-                        readString()
-                        expect(':')
-                        skipValue()
-                        skipWhitespace()
-                        if (!tryConsume(',')) {
-                            expect('}')
-                            return
-                        }
-                    }
-                }
-                '['.code -> {
-                    nextChar()
-                    while (true) {
-                        skipWhitespace()
-                        if (tryConsume(']')) return
-                        skipValue()
-                        skipWhitespace()
-                        if (!tryConsume(',')) {
-                            expect(']')
-                            return
-                        }
-                    }
-                }
-                '"'.code -> skipString()
-                't'.code -> consumeLiteral("true")
-                'f'.code -> consumeLiteral("false")
-                'n'.code -> consumeLiteral("null")
-                '-'.code, in '0'.code..'9'.code -> readNumberToken()
-                -1 -> throw IOException("Unexpected EOF in JSON stream")
-                else -> throw IOException("Unexpected token '${ch.toChar()}' in JSON stream")
-            }
-        }
-
-        private fun skipString() {
-            expect('"')
-            while (true) {
-                val ch = nextChar()
-                if (ch == -1) throw IOException("Unterminated string in JSON stream")
-                if (ch == '"'.code) return
-                if (ch == '\\'.code) {
-                    val esc = nextChar()
-                    if (esc == -1) throw IOException("Unterminated escape in JSON stream")
-                    if (esc == 'u'.code) {
-                        repeat(4) {
-                            if (nextChar() == -1) throw IOException("Incomplete unicode escape")
-                        }
-                    }
-                }
-            }
-        }
-
-        private fun readNumberToken(): String {
-            val sb = StringBuilder()
-            while (true) {
-                val ch = peekChar()
-                if (ch == -1) break
-                val c = ch.toChar()
-                if (c in '0'..'9' || c == '-' || c == '+' || c == '.' || c == 'e' || c == 'E') {
-                    sb.append(c)
-                    nextChar()
-                } else {
-                    break
-                }
-            }
-            return sb.toString()
-        }
-
-        private fun consumeLiteral(literal: String) {
-            for (expected in literal) {
-                val ch = nextChar()
-                if (ch != expected.code) {
-                    throw IOException("Expected literal '$literal' in JSON stream")
-                }
-            }
         }
     }
 }

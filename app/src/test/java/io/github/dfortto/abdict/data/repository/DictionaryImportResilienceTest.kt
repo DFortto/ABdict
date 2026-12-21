@@ -37,13 +37,15 @@ class DictionaryImportResilienceTest {
 
         override suspend fun insertDictionary(dictionary: DictionaryEntity): Long = nextId++
 
-        override suspend fun insertEntries(entries: List<DictionaryEntryEntity>) = Unit
-
-        override suspend fun insertEntriesBatchTransaction(entries: List<DictionaryEntryEntity>) {
+        override suspend fun insertEntries(entries: List<DictionaryEntryEntity>) {
             if (failOnBatchNumber != null && batchSizes.size + 1 == failOnBatchNumber) {
                 throw IllegalStateException("simulated SQLite failure on batch $failOnBatchNumber")
             }
             batchSizes += entries.size
+        }
+
+        override suspend fun insertEntriesBatchTransaction(entries: List<DictionaryEntryEntity>) {
+            insertEntries(entries)
         }
 
         override suspend fun updateDictionaryEntryCount(dictionaryId: Long, count: Int) {
@@ -103,7 +105,11 @@ class DictionaryImportResilienceTest {
         override fun observeFilteredSavedWords(query: String): Flow<List<SavedWordEntity>> = flowOf(emptyList())
     }
 
-    private fun repositoryWith(dao: DictionaryDao): DictionaryRepository {
+    private fun repositoryWith(
+        dao: DictionaryDao,
+        onTransaction: () -> Unit = {},
+        clockMs: () -> Long = { 0L }
+    ): DictionaryRepository {
         val tmp = File(System.getProperty("java.io.tmpdir") ?: "/tmp")
         return DictionaryRepository(
             database = null,
@@ -112,7 +118,12 @@ class DictionaryImportResilienceTest {
             parserRegistry = DictionaryParserRegistry(
                 parsers = DictionaryParserRegistry.defaultParsers(cacheRootProvider = { tmp })
             ),
-            cacheRootProvider = { tmp }
+            cacheRootProvider = { tmp },
+            writeTransactionRunner = { block ->
+                onTransaction()
+                block()
+            },
+            progressClockMs = clockMs
         )
     }
 
@@ -151,6 +162,69 @@ class DictionaryImportResilienceTest {
     }
 
     @Test
+    fun `default 2500-entry streaming batches commit in a single write transaction including final partial batch`() = runTest {
+        val dao = FakeDictionaryDao()
+        var writeTransactionCount = 0
+        var fakeClockMs = 1_000L
+        val repo = repositoryWith(
+            dao = dao,
+            onTransaction = { writeTransactionCount++ },
+            clockMs = {
+                // Avança apenas 20 ms por lote -> throttle de 250 ms deve conter emissões excessivas
+                fakeClockMs += 20L
+                fakeClockMs
+            }
+        )
+
+        // 6.200 registros -> lotes [2500, 2500, 1200] em uma ÚNICA transação de escrita
+        val tsv = buildTsv(validRows = 6_200, withCorruptRows = false).toByteArray(Charsets.UTF_8)
+        val progress = repo.importDictionary(
+            fileName = "large_streaming.tsv",
+            source = DictionaryInputSource { ByteArrayInputStream(tsv) }
+        ).toList()
+
+        assertEquals(1, writeTransactionCount)
+        assertEquals(listOf(2_500, 2_500, 1_200), dao.batchSizes)
+        assertEquals(6_200, dao.finalEntryCount)
+        assertEquals(1, dao.optimizeCalls)
+
+        val batchEmissions = progress.filterIsInstance<ImportProgress.ImportingBatch>()
+        // Com clock avançando apenas 20 ms e sem total estimado, apenas a emissão inicial deve ocorrer
+        assertEquals(1, batchEmissions.size)
+        val completed = progress.last() as ImportProgress.Completed
+        assertEquals(6_200, completed.totalEntries)
+    }
+
+    @Test
+    fun `ImportProgressThrottle emits on start, every 250ms, or when whole percentage advances by at least 2 percent`() {
+        var nowMs = 1_000L
+        val throttle = ImportProgressThrottle(
+            minIntervalMs = 250L,
+            minPercentDelta = 2,
+            clockMs = { nowMs }
+        )
+
+        // 1. Primeira emissão sempre passa (início)
+        assertTrue(throttle.shouldEmit(importedEntries = 100, totalEstimatedEntries = 10_000)) // 1%
+
+        // 2. 50 ms depois e ainda em 1% -> bloqueado
+        nowMs += 50L
+        assertFalse(throttle.shouldEmit(importedEntries = 150, totalEstimatedEntries = 10_000)) // 1%
+
+        // 3. 50 ms depois e apenas +1% (2%) -> bloqueado (< 2% e < 250 ms)
+        nowMs += 50L
+        assertFalse(throttle.shouldEmit(importedEntries = 200, totalEstimatedEntries = 10_000)) // 2%
+
+        // 4. 50 ms depois mas avançou +2% (3% vs 1%) -> emite!
+        nowMs += 50L
+        assertTrue(throttle.shouldEmit(importedEntries = 300, totalEstimatedEntries = 10_000)) // 3%
+
+        // 5. Mesmo sem avançar 2% (continua em 3%), após 250 ms -> emite!
+        nowMs += 250L
+        assertTrue(throttle.shouldEmit(importedEntries = 350, totalEstimatedEntries = 10_000)) // 3%
+    }
+
+    @Test
     fun `gzip streamed TSV also imports with corrupt rows ignored`() = runTest {
         val dao = FakeDictionaryDao()
         val repo = repositoryWith(dao)
@@ -164,7 +238,7 @@ class DictionaryImportResilienceTest {
             source = DictionaryInputSource { ByteArrayInputStream(gz) }
         ).toList()
 
-        assertEquals(listOf(1_000, 200), dao.batchSizes)
+        assertEquals(listOf(1_200), dao.batchSizes)
         assertEquals(1, dao.optimizeCalls)
     }
 
@@ -185,7 +259,7 @@ class DictionaryImportResilienceTest {
             assertTrue(expected.message!!.contains("simulated SQLite failure"))
         }
 
-        assertEquals(listOf(1_000), dao.batchSizes)
+        assertEquals(listOf(2_500), dao.batchSizes)
         assertEquals(listOf(1L), dao.deletedDictionaryIds)
         assertEquals(0, dao.optimizeCalls)
         assertFalse(dao.finalEntryCount == 3_000)

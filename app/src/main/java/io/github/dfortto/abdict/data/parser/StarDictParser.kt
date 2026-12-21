@@ -44,10 +44,10 @@ class StarDictParser(
     override val supportedFormats: Set<DictionaryFormat> = setOf(DictionaryFormat.STARDICT)
 
     override fun canParse(fileName: String, magicBytes: ByteArray?): Boolean {
-        val lower = fileName.lowercase()
-        if (TarBz2StarDictExtractor.isSupportedTarArchiveFileName(lower) ||
-            lower.endsWith(".ifo") ||
-            lower.endsWith(".dict.dz")
+        val cleanLower = fileName.substringBefore('?').substringBefore('#').trim().lowercase()
+        if (TarBz2StarDictExtractor.isSupportedTarArchiveFileName(cleanLower) ||
+            cleanLower.endsWith(".ifo") ||
+            cleanLower.endsWith(".dict.dz")
         ) {
             return true
         }

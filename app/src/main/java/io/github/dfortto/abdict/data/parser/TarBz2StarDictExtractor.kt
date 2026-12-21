@@ -66,7 +66,7 @@ class TarBz2StarDictExtractor(
         source: DictionaryInputSource,
         destDir: File
     ) {
-        val canonicalDestPath = destDir.canonicalPath + File.separator
+        val canonicalDestDir = destDir.canonicalFile
         val buffer = ByteArray(STREAM_BUFFER_SIZE)
 
         try {
@@ -80,22 +80,30 @@ class TarBz2StarDictExtractor(
                     (readHeader <= 0 && isZipFileName(fileName))
 
                 if (isZip) {
-                    extractZipStreaming(rawBuffered, destDir, canonicalDestPath, buffer)
+                    extractZipStreaming(rawBuffered, canonicalDestDir, buffer)
                 } else {
                     openDecompressedTarStream(fileName, rawBuffered, header, readHeader).use { decompressed ->
                         TarArchiveInputStream(decompressed, "UTF-8").use { tarIn ->
                             while (true) {
                                 val entry = tarIn.nextEntry ?: break
-                                val cleanName = entry.name.trimStart('/', '\\')
-                                if (cleanName.isEmpty()) continue
+                                val outFile = resolveSafeArchiveOutputFile(
+                                    targetDir = canonicalDestDir,
+                                    entryName = entry.name,
+                                    isDirectory = entry.isDirectory,
+                                    archiveLabel = "TAR"
+                                )
 
-                                val outFile = File(destDir, cleanName)
-                                val canonicalOutPath = outFile.canonicalPath
-                                if (!canonicalOutPath.startsWith(canonicalDestPath)) {
-                                    throw DictionaryParseException(
-                                        "Entrada TAR insegura detectada fora do diretório alvo: ${entry.name}"
+                                if (entry.isSymbolicLink || entry.isLink) {
+                                    validateSafeTarLinkTarget(
+                                        targetDir = canonicalDestDir,
+                                        entryName = entry.name,
+                                        linkParentDir = outFile?.parentFile ?: canonicalDestDir,
+                                        linkTarget = entry.linkName.orEmpty()
                                     )
+                                    continue
                                 }
+
+                                if (outFile == null) continue
 
                                 if (entry.isDirectory) {
                                     outFile.mkdirs()
@@ -114,6 +122,8 @@ class TarBz2StarDictExtractor(
                     }
                 }
             }
+        } catch (e: SecurityException) {
+            throw e
         } catch (e: DictionaryParseException) {
             throw e
         } catch (e: Exception) {
@@ -127,24 +137,20 @@ class TarBz2StarDictExtractor(
     private fun extractZipStreaming(
         rawBuffered: BufferedInputStream,
         destDir: File,
-        canonicalDestPath: String,
         buffer: ByteArray
     ) {
         ZipInputStream(rawBuffered).use { zipIn ->
             while (true) {
                 val entry = zipIn.nextEntry ?: break
-                val cleanName = entry.name.trimStart('/', '\\')
-                if (cleanName.isEmpty()) {
+                val outFile = resolveSafeArchiveOutputFile(
+                    targetDir = destDir,
+                    entryName = entry.name,
+                    isDirectory = entry.isDirectory,
+                    archiveLabel = "ZIP"
+                )
+                if (outFile == null) {
                     zipIn.closeEntry()
                     continue
-                }
-
-                val outFile = File(destDir, cleanName)
-                val canonicalOutPath = outFile.canonicalPath
-                if (!canonicalOutPath.startsWith(canonicalDestPath)) {
-                    throw DictionaryParseException(
-                        "Entrada ZIP insegura detectada fora do diretório alvo: ${entry.name}"
-                    )
                 }
 
                 if (entry.isDirectory) {
@@ -218,28 +224,106 @@ class TarBz2StarDictExtractor(
         private const val STREAM_BUFFER_SIZE = 16 * 1024
         private const val MAGIC_PROBE_BYTES = 6
 
+        private fun isAbsoluteArchivePath(path: String): Boolean =
+            path.startsWith("/") ||
+                path.startsWith("\\") ||
+                (path.length >= 2 && path[0].isLetter() && path[1] == ':')
+
+        /**
+         * Valida e resolve o destino de uma entrada TAR ou ZIP contra [targetDir] usando
+         * `canonicalFile`, permitindo entradas raiz `.` e `./` (que retornam `null` para serem
+         * ignoradas no loop) e arquivos com prefixo `./`, enquanto bloqueia rigorosamente com
+         * [SecurityException] tentativas reais de path traversal (`../`, `a/../../`) ou caminhos
+         * absolutos (`/etc/passwd`, `/tmp/evil.txt`).
+         */
+        internal fun resolveSafeArchiveOutputFile(
+            targetDir: File,
+            entryName: String,
+            isDirectory: Boolean,
+            archiveLabel: String = "TAR"
+        ): File? {
+            val trimmed = entryName.trim()
+            if (trimmed.isEmpty()) return null
+
+            if (isAbsoluteArchivePath(trimmed)) {
+                throw SecurityException(
+                    "Entrada $archiveLabel insegura detectada fora do diretório alvo: $entryName"
+                )
+            }
+
+            val canonicalTargetDir = targetDir.canonicalFile
+            val canonicalTarget = canonicalTargetDir.path
+            val canonicalOutFile = File(canonicalTargetDir, trimmed).canonicalFile
+            val canonicalOut = canonicalOutFile.path
+
+            val isInsideTarget = canonicalOut == canonicalTarget ||
+                canonicalOut.startsWith(canonicalTarget + File.separator)
+            if (!isInsideTarget) {
+                throw SecurityException(
+                    "Entrada $archiveLabel insegura detectada fora do diretório alvo: $entryName"
+                )
+            }
+
+            if (canonicalOut == canonicalTarget) {
+                if (isDirectory || trimmed == "." || trimmed == "./" || trimmed == ".\\") {
+                    return null
+                }
+                throw SecurityException(
+                    "Entrada $archiveLabel insegura detectada fora do diretório alvo: $entryName"
+                )
+            }
+
+            return canonicalOutFile
+        }
+
+        internal fun validateSafeTarLinkTarget(
+            targetDir: File,
+            entryName: String,
+            linkParentDir: File,
+            linkTarget: String
+        ) {
+            val trimmedLink = linkTarget.trim()
+            if (trimmedLink.isEmpty() || isAbsoluteArchivePath(trimmedLink)) {
+                throw SecurityException(
+                    "Link simbólico TAR inseguro detectado fora do diretório alvo: $entryName -> $linkTarget"
+                )
+            }
+            val canonicalTarget = targetDir.canonicalFile.path
+            val resolvedLink = File(linkParentDir, trimmedLink).canonicalFile.path
+            val isInsideTarget = resolvedLink == canonicalTarget ||
+                resolvedLink.startsWith(canonicalTarget + File.separator)
+            if (!isInsideTarget) {
+                throw SecurityException(
+                    "Link simbólico TAR inseguro detectado fora do diretório alvo: $entryName -> $linkTarget"
+                )
+            }
+        }
+
+        private fun stripQueryAndFragment(fileName: String): String =
+            fileName.substringBefore('?').substringBefore('#').trim().lowercase()
+
         fun isTarBz2FileName(fileName: String): Boolean {
-            val lower = fileName.lowercase()
+            val lower = stripQueryAndFragment(fileName)
             return lower.endsWith(".tar.bz2") || lower.endsWith(".tbz2")
         }
 
         fun isTarXzFileName(fileName: String): Boolean {
-            val lower = fileName.lowercase()
+            val lower = stripQueryAndFragment(fileName)
             return lower.endsWith(".tar.xz") || lower.endsWith(".txz")
         }
 
         fun isTarGzFileName(fileName: String): Boolean {
-            val lower = fileName.lowercase()
+            val lower = stripQueryAndFragment(fileName)
             return lower.endsWith(".tar.gz") || lower.endsWith(".tgz")
         }
 
         fun isTarZstFileName(fileName: String): Boolean {
-            val lower = fileName.lowercase()
+            val lower = stripQueryAndFragment(fileName)
             return lower.endsWith(".tar.zst") || lower.endsWith(".tzst")
         }
 
         fun isZipFileName(fileName: String): Boolean =
-            fileName.lowercase().endsWith(".zip")
+            stripQueryAndFragment(fileName).endsWith(".zip")
 
         fun isSupportedTarArchiveFileName(fileName: String): Boolean =
             isTarBz2FileName(fileName) ||

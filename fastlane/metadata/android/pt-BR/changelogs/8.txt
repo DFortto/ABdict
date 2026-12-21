@@ -1,0 +1,3 @@
+- Correção definitiva do erro HTTP 404 nos downloads do Wiktionary migrando para o índice oficial dictionaries.lua do KOReader (Hugging Face .tar.zst) com suporte a até 10 redirecionamentos cross-host.
+- Correção do falso positivo na extração TAR/ZIP para entradas raiz "./" nos pacotes .tar.zst do Wiktionary, mantendo o bloqueio rigoroso contra path traversal.
+- Indexação mais rápida de dicionários grandes (Wiktionary e reader.dict) com lotes streaming de 2.500 verbetes em transação única do Room e throttle nas atualizações de progresso.

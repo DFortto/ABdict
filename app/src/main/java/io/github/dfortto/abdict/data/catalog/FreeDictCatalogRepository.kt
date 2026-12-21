@@ -1,19 +1,14 @@
 // Copyright (c) 2026 DFortto. Licensed under GNU GPLv3.
 package io.github.dfortto.abdict.data.catalog
 
-import io.github.dfortto.abdict.data.SafeLog
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import java.io.BufferedInputStream
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.util.Locale
-import kotlin.coroutines.coroutineContext
 
 /**
  * Repositório oficial do catálogo FreeDict (`https://freedict.org/freedict-database.json`).
@@ -26,7 +21,8 @@ import kotlin.coroutines.coroutineContext
 class FreeDictCatalogRepository(
     private val cacheRootProvider: () -> File = { File(System.getProperty("java.io.tmpdir") ?: "/tmp") },
     private val catalogUrl: String = OFFICIAL_CATALOG_URL,
-    private val connectionOpener: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
+    private val connectionOpener: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
+    private val downloader: DictionaryDownloader = DictionaryDownloader(connectionOpener)
 ) {
 
     @Volatile
@@ -91,123 +87,31 @@ class FreeDictCatalogRepository(
     }
 
     /**
-     * Faz download em streaming do pacote StarDict (`.tar.xz` / `.tar.bz2`) para [destinationFile],
-     * verificando cancelamento de corrotina a cada bloco lido.
+     * Faz download em streaming do pacote StarDict (`.tar.zst` / `.tar.xz` / `.tar.bz2` / `.zip`)
+     * para [destinationFile] delegando ao [DictionaryDownloader] com suporte a redirecionamentos cross-host.
      */
     suspend fun downloadArchive(
         downloadUrl: String,
         destinationFile: File,
         expectedSizeBytes: Long = 0L,
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> }
-    ): File = withContext(Dispatchers.IO) {
-        val connection = openConnectionFollowingRedirects(downloadUrl)
-        try {
-            val contentLength = connection.contentLengthLong.takeIf { it > 0L } ?: expectedSizeBytes
-            destinationFile.parentFile?.mkdirs()
-
-            val buffer = ByteArray(DOWNLOAD_BUFFER_SIZE)
-            var totalRead = 0L
-            var lastReportedBytes = 0L
-
-            BufferedInputStream(connection.inputStream, DOWNLOAD_BUFFER_SIZE).use { input ->
-                FileOutputStream(destinationFile).use { output ->
-                    while (true) {
-                        coroutineContext.ensureActive()
-                        val read = input.read(buffer)
-                        if (read <= 0) break
-                        output.write(buffer, 0, read)
-                        totalRead += read
-                        if (totalRead - lastReportedBytes >= PROGRESS_REPORT_STEP_BYTES ||
-                            (contentLength > 0L && totalRead >= contentLength)
-                        ) {
-                            lastReportedBytes = totalRead
-                            onProgress(totalRead, contentLength)
-                        }
-                    }
-                }
-            }
-
-            onProgress(totalRead, if (contentLength > 0L) contentLength else totalRead)
-            destinationFile
-        } finally {
-            connection.disconnect()
-        }
-    }
+    ): File = downloader.downloadToFile(
+        downloadUrl = downloadUrl,
+        destinationFile = destinationFile,
+        expectedSizeBytes = expectedSizeBytes,
+        onProgress = onProgress
+    )
 
     private fun catalogCacheFile(): File = File(cacheRootProvider(), CATALOG_CACHE_FILENAME)
 
-    private suspend fun downloadText(urlString: String): String {
-        val connection = openConnectionFollowingRedirects(urlString)
-        return try {
-            coroutineContext.ensureActive()
-            connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-        } finally {
-            connection.disconnect()
-        }
-    }
-
-    private suspend fun openConnectionFollowingRedirects(initialUrl: String): HttpURLConnection {
-        var currentUrl = initialUrl
-        var redirects = 0
-
-        while (redirects <= MAX_REDIRECTS) {
-            coroutineContext.ensureActive()
-            val url = URL(currentUrl)
-            val connection = connectionOpener(url).apply {
-                requestMethod = "GET"
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
-                // Desativa redirect automático para tratar explicitamente 301/302/303/307/308,
-                // inclusive entre hosts diferentes (ex.: github.com -> objects.githubusercontent.com).
-                instanceFollowRedirects = false
-                setRequestProperty("User-Agent", USER_AGENT)
-                setRequestProperty("Accept", "*/*")
-            }
-
-            val code = connection.responseCode
-            if (code in REDIRECT_CODES) {
-                val location = connection.getHeaderField("Location")
-                connection.disconnect()
-                if (location.isNullOrBlank()) {
-                    SafeLog.w("Catalog download HTTP $code redirect sem cabeçalho Location em $currentUrl")
-                    throw IOException("HTTP $code redirect without Location header")
-                }
-                currentUrl = URL(url, location).toString()
-                redirects++
-                continue
-            }
-
-            if (code !in 200..299) {
-                connection.disconnect()
-                SafeLog.w("Catalog download falhou com HTTP $code em $currentUrl")
-                throw IOException("HTTP $code while requesting $currentUrl")
-            }
-
-            return connection
-        }
-
-        SafeLog.w("Catalog download excedeu limite de $MAX_REDIRECTS redirecionamentos em $initialUrl")
-        throw IOException("Too many redirects while requesting $initialUrl")
-    }
+    private suspend fun downloadText(urlString: String): String =
+        downloader.downloadText(urlString = urlString)
 
     companion object {
         const val OFFICIAL_CATALOG_URL = "https://freedict.org/freedict-database.json"
         private const val CATALOG_CACHE_FILENAME = "freedict_catalog_cache.json"
         private const val CACHE_TTL_MS = 24L * 60L * 60L * 1000L
-        private const val CONNECT_TIMEOUT_MS = 15_000
-        private const val READ_TIMEOUT_MS = 30_000
-        private const val DOWNLOAD_BUFFER_SIZE = 16 * 1024
-        private const val PROGRESS_REPORT_STEP_BYTES = 48L * 1024L
-        private const val MAX_REDIRECTS = 10
-        const val USER_AGENT = "ABdict-Android"
-
-        private val REDIRECT_CODES = setOf(
-            HttpURLConnection.HTTP_MOVED_PERM,
-            HttpURLConnection.HTTP_MOVED_TEMP,
-            HttpURLConnection.HTTP_SEE_OTHER,
-            307,
-            308
-        )
+        const val USER_AGENT = DictionaryDownloader.USER_AGENT
 
         /**
          * Ordem de prioridade dos pares mais falados / procurados exibidos na seção

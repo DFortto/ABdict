@@ -1004,7 +1004,7 @@ private fun ImportStatusBanner(
                         ?: stringResource(R.string.builtin_dict_indexing_start),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    maxLines = 1,
+                    maxLines = if (importStatus.isImporting) 1 else 4,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )

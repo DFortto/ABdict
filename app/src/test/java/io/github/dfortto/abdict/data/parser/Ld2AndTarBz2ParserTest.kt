@@ -237,6 +237,113 @@ class Ld2AndTarBz2ParserTest {
         }
     }
 
+    @Test
+    fun `TarBz2StarDictExtractor accepts root dot-slash entries and dot-slash prefixed Wiktionary tar_zst files`() = runTest {
+        val tempCacheDir = Files.createTempDirectory("tarzst_dotslash_cache").toFile()
+        try {
+            val extractor = TarBz2StarDictExtractor(cacheRootProvider = { tempCacheDir })
+            val starDictParser = StarDictParser(cacheRootProvider = { tempCacheDir })
+
+            val archiveBytes = buildWiktionaryDotSlashTarZst()
+            val source = DictionaryInputSource { ByteArrayInputStream(archiveBytes) }
+
+            val (metadata, entries) = extractor.withExtractedBundle("en-pt.tar.zst", source) { bundle ->
+                val meta = starDictParser.parseMetadataFromBundle("en-pt.tar.zst", bundle)
+                val list = starDictParser.parseEntriesFromBundle(bundle).toList()
+                meta to list
+            }
+
+            assertEquals("Wiktionary DotSlash", metadata.title)
+            assertEquals(2, entries.size)
+            assertEquals("book", entries[0].headword)
+            assertEquals("livro", entries[0].definition)
+            assertEquals("library", entries[1].headword)
+            assertEquals("biblioteca", entries[1].definition)
+            assertEquals(emptyList<String>(), tempCacheDir.list()?.toList().orEmpty())
+        } finally {
+            tempCacheDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `resolveSafeArchiveOutputFile accepts dot-slash paths and blocks path traversal and absolute paths`() {
+        val targetDir = Files.createTempDirectory("safe_path_validator").toFile()
+        try {
+            // Entradas raiz "." e "./" são permitidas e retornam null (ignoradas com segurança)
+            assertEquals(null, TarBz2StarDictExtractor.resolveSafeArchiveOutputFile(targetDir, "./", isDirectory = true))
+            assertEquals(null, TarBz2StarDictExtractor.resolveSafeArchiveOutputFile(targetDir, ".", isDirectory = true))
+
+            // Arquivos com prefixo "./" são aceitos e resolvidos dentro de targetDir
+            val resolved = TarBz2StarDictExtractor.resolveSafeArchiveOutputFile(
+                targetDir = targetDir,
+                entryName = "./en-pt/en-pt.ifo",
+                isDirectory = false
+            )
+            assertTrue(resolved != null)
+            assertEquals(
+                java.io.File(targetDir.canonicalFile, "en-pt/en-pt.ifo").canonicalPath,
+                resolved!!.canonicalPath
+            )
+
+            // Tentativas reais de Tar Slip / Zip Slip e caminhos absolutos devem lançar SecurityException
+            val maliciousPaths = listOf(
+                "../evil.txt",
+                "sub/../../evil.txt",
+                "/tmp/evil.txt",
+                "/etc/passwd"
+            )
+            for (badPath in maliciousPaths) {
+                try {
+                    TarBz2StarDictExtractor.resolveSafeArchiveOutputFile(
+                        targetDir = targetDir,
+                        entryName = badPath,
+                        isDirectory = false
+                    )
+                    fail("Esperava SecurityException para caminho malicioso: $badPath")
+                } catch (_: SecurityException) {
+                    // Esperado
+                }
+            }
+        } finally {
+            targetDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `TarBz2StarDictExtractor rejects malicious Tar Slip entries during tar_zst extraction`() = runTest {
+        val tempCacheDir = Files.createTempDirectory("tarslip_block_cache").toFile()
+        try {
+            val extractor = TarBz2StarDictExtractor(cacheRootProvider = { tempCacheDir })
+
+            val maliciousNames = listOf("../evil.txt", "sub/../../evil.txt", "/tmp/evil.txt")
+            for (badName in maliciousNames) {
+                val badTarZst = ByteArrayOutputStream().also { out ->
+                    ZstdCompressorOutputStream(out).use { zstOut ->
+                        TarArchiveOutputStream(zstOut, "UTF-8").use { tarOut ->
+                            val payload = "pwned".toByteArray(StandardCharsets.UTF_8)
+                            val entry = TarArchiveEntry(badName, true).apply { size = payload.size.toLong() }
+                            tarOut.putArchiveEntry(entry)
+                            tarOut.write(payload)
+                            tarOut.closeArchiveEntry()
+                        }
+                    }
+                }.toByteArray()
+
+                try {
+                    extractor.withExtractedBundle("malicious.tar.zst", DictionaryInputSource {
+                        ByteArrayInputStream(badTarZst)
+                    }) { }
+                    fail("Esperava SecurityException ao extrair entrada TAR maliciosa: $badName")
+                } catch (_: SecurityException) {
+                    // Esperado
+                }
+                assertEquals(emptyList<String>(), tempCacheDir.list()?.toList().orEmpty())
+            }
+        } finally {
+            tempCacheDir.deleteRecursively()
+        }
+    }
+
     // --- Builders determinísticos de formatos binários (.ld2 e .tar.bz2) para testes JVM ---
 
     private data class RawLd2EntrySpec(
@@ -502,6 +609,60 @@ class Ld2AndTarBz2ParserTest {
         compressor.use { compressedOut ->
             TarArchiveOutputStream(compressedOut, "UTF-8").use { tarOut ->
                 for ((path, data) in entries) {
+                    val entry = TarArchiveEntry(path).apply { size = data.size.toLong() }
+                    tarOut.putArchiveEntry(entry)
+                    tarOut.write(data)
+                    tarOut.closeArchiveEntry()
+                }
+            }
+        }
+        return out.toByteArray()
+    }
+
+    private fun buildWiktionaryDotSlashTarZst(): ByteArray {
+        val ifoBytes = """
+            StarDict's dict ifo file
+            version=2.4.2
+            wordcount=2
+            idxfilesize=32
+            bookname=Wiktionary DotSlash
+            sametypesequence=m
+        """.trimIndent().toByteArray(StandardCharsets.UTF_8)
+
+        val def1 = "livro".toByteArray(StandardCharsets.UTF_8)
+        val def2 = "biblioteca".toByteArray(StandardCharsets.UTF_8)
+        val dictDzBytes = ByteArrayOutputStream().also { baos ->
+            GZIPOutputStream(baos).use { gz -> gz.write(def1 + def2) }
+        }.toByteArray()
+
+        val idxBytes = ByteArrayOutputStream().also { baos ->
+            DataOutputStream(baos).use { dos ->
+                dos.write("book".toByteArray(StandardCharsets.UTF_8))
+                dos.writeByte(0)
+                dos.writeInt(0)
+                dos.writeInt(def1.size)
+
+                dos.write("library".toByteArray(StandardCharsets.UTF_8))
+                dos.writeByte(0)
+                dos.writeInt(def1.size)
+                dos.writeInt(def2.size)
+            }
+        }.toByteArray()
+
+        val out = ByteArrayOutputStream()
+        ZstdCompressorOutputStream(out).use { zstOut ->
+            TarArchiveOutputStream(zstOut, "UTF-8").use { tarOut ->
+                // Entradas raiz "." e "./" exatamente como geradas por `tar -cf ... .` no Wiktionary
+                for (dirName in listOf("./", ".", "./en-pt/")) {
+                    tarOut.putArchiveEntry(TarArchiveEntry(dirName))
+                    tarOut.closeArchiveEntry()
+                }
+                val files = listOf(
+                    "./en-pt/en-pt.ifo" to ifoBytes,
+                    "./en-pt/en-pt.idx" to idxBytes,
+                    "./en-pt/en-pt.dict.dz" to dictDzBytes
+                )
+                for ((path, data) in files) {
                     val entry = TarArchiveEntry(path).apply { size = data.size.toLong() }
                     tarOut.putArchiveEntry(entry)
                     tarOut.write(data)

@@ -117,7 +117,28 @@ internal object FreeDictLanguageNames {
         "yor" to LanguageInfo("Yoruba", "yo"),
         "zho" to LanguageInfo("Chinese", "zh"),
         "zsm" to LanguageInfo("Malay", "ms"),
-        "zul" to LanguageInfo("Zulu", "zu")
+        "zul" to LanguageInfo("Zulu", "zu"),
+        // Aliases bibliográficos ISO-639-2/B usados em índices Lua/KOReader
+        "alb" to LanguageInfo("Albanian", "sq"),
+        "arm" to LanguageInfo("Armenian", "hy"),
+        "baq" to LanguageInfo("Basque", "eu"),
+        "bod" to LanguageInfo("Tibetan", "bo"),
+        "bur" to LanguageInfo("Burmese", "my"),
+        "chi" to LanguageInfo("Chinese", "zh"),
+        "cze" to LanguageInfo("Czech", "cs"),
+        "dut" to LanguageInfo("Dutch", "nl"),
+        "fre" to LanguageInfo("French", "fr"),
+        "geo" to LanguageInfo("Georgian", "ka"),
+        "ger" to LanguageInfo("German", "de"),
+        "gre" to LanguageInfo("Greek", "el"),
+        "ice" to LanguageInfo("Icelandic", "is"),
+        "mac" to LanguageInfo("Macedonian", "mk"),
+        "may" to LanguageInfo("Malay", "ms"),
+        "per" to LanguageInfo("Persian", "fa"),
+        "rum" to LanguageInfo("Romanian", "ro"),
+        "slo" to LanguageInfo("Slovak", "sk"),
+        "tib" to LanguageInfo("Tibetan", "bo"),
+        "wel" to LanguageInfo("Welsh", "cy")
     )
 
     private val ISO1_TO_INFO: Map<String, LanguageInfo> = buildMap {
