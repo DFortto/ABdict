@@ -167,4 +167,20 @@
     <string name="copy_auto_lookup_dialog_done">Bitti</string>
     <string name="copy_auto_lookup_service_label">ABdict Kopyalayınca Otomatik Ara</string>
     <string name="copy_auto_lookup_service_description" formatted="false">100% çevrimdışı. Başka bir uygulamada kelime kopyaladığınızda ABdict açılır sözlüğünü otomatik olarak açar.</string>
+
+    <!-- Per-dictionary TTS Pronunciation Voices -->
+    <string name="menu_pronunciation_voices">Telaffuz sesleri</string>
+    <string name="tts_voices_dialog_title">Telaffuz sesleri</string>
+    <string name="cd_tts_voices_back">Sözlüklere dön</string>
+    <string name="tts_voice_system_default">Sistem varsayılanı</string>
+    <string name="tts_voice_system_default_automatic">Sistem varsayılanı (Otomatik)</string>
+    <string name="tts_voices_loading">Cihaz sesleri yükleniyor…</string>
+    <string name="tts_voices_unavailable">Bu cihazda kullanılabilir TTS sesi yok veya konuşma motoru başlatılmadı.</string>
+    <string name="tts_voices_section_matching">Bu sözlük için önerilen</string>
+    <string name="tts_voices_section_all">Tüm sesler</string>
+    <string name="tts_voices_section_all_count">Tüm sesler (%1$d)</string>
+    <string name="tts_voice_tag_offline">Çevrimdışı</string>
+    <string name="tts_voice_tag_online">Çevrimiçi</string>
+    <string name="tts_voice_variant_number">Ses %1$d</string>
+    <string name="cd_tts_voice_preview">Sesi önizle</string>
 </resources>

@@ -167,4 +167,20 @@
     <string name="copy_auto_lookup_dialog_done">हो गया</string>
     <string name="copy_auto_lookup_service_label">ABdict कॉपी पर स्वतः खोज</string>
     <string name="copy_auto_lookup_service_description" formatted="false">100% ऑफ़लाइन। किसी अन्य ऐप में शब्द कॉपी करने पर ABdict पॉप-अप शब्दकोश अपने आप खोलता है।</string>
+
+    <!-- Per-dictionary TTS Pronunciation Voices -->
+    <string name="menu_pronunciation_voices">उच्चारण आवाज़ें</string>
+    <string name="tts_voices_dialog_title">उच्चारण आवाज़ें</string>
+    <string name="cd_tts_voices_back">शब्दकोशों पर वापस जाएं</string>
+    <string name="tts_voice_system_default">सिस्टम डिफ़ॉल्ट</string>
+    <string name="tts_voice_system_default_automatic">सिस्टम डिफ़ॉल्ट (स्वचालित)</string>
+    <string name="tts_voices_loading">डिवाइस की आवाज़ें लोड हो रही हैं…</string>
+    <string name="tts_voices_unavailable">इस डिवाइस पर कोई TTS आवाज़ उपलब्ध नहीं है या स्पीच इंजन प्रारंभ नहीं हुआ है।</string>
+    <string name="tts_voices_section_matching">इस शब्दकोश के लिए अनुशंसित</string>
+    <string name="tts_voices_section_all">सभी आवाज़ें</string>
+    <string name="tts_voices_section_all_count">सभी आवाज़ें (%1$d)</string>
+    <string name="tts_voice_tag_offline">ऑफ़लाइन</string>
+    <string name="tts_voice_tag_online">ऑनलाइन</string>
+    <string name="tts_voice_variant_number">आवाज़ %1$d</string>
+    <string name="cd_tts_voice_preview">आवाज़ का पूर्वावलोकन</string>
 </resources>

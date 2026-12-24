@@ -167,4 +167,20 @@
     <string name="copy_auto_lookup_dialog_done">完了</string>
     <string name="copy_auto_lookup_service_label">ABdict コピー時自動検索</string>
     <string name="copy_auto_lookup_service_description" formatted="false">100% オフライン。他のアプリで単語をコピーしたときに ABdict ポップアップ辞書を自動で開きます。</string>
+
+    <!-- Per-dictionary TTS Pronunciation Voices -->
+    <string name="menu_pronunciation_voices">発音音声</string>
+    <string name="tts_voices_dialog_title">発音音声</string>
+    <string name="cd_tts_voices_back">辞書一覧へ戻る</string>
+    <string name="tts_voice_system_default">システム既定</string>
+    <string name="tts_voice_system_default_automatic">システム既定（自動）</string>
+    <string name="tts_voices_loading">端末の音声を読み込み中…</string>
+    <string name="tts_voices_unavailable">この端末で利用可能な TTS 音声がないか、音声エンジンが初期化されていません。</string>
+    <string name="tts_voices_section_matching">この辞書におすすめ</string>
+    <string name="tts_voices_section_all">すべての音声</string>
+    <string name="tts_voices_section_all_count">すべての音声（%1$d）</string>
+    <string name="tts_voice_tag_offline">オフライン</string>
+    <string name="tts_voice_tag_online">オンライン</string>
+    <string name="tts_voice_variant_number">音声 %1$d</string>
+    <string name="cd_tts_voice_preview">音声を試聴</string>
 </resources>

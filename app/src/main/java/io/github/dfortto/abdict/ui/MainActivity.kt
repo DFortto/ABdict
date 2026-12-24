@@ -29,9 +29,12 @@ import io.github.dfortto.abdict.feature.copy.CopyAutoLookupFeatureProvider
 import io.github.dfortto.abdict.ui.onboarding.OnboardingScreen
 import io.github.dfortto.abdict.ui.popup.CopyAutoLookupPermissionDialog
 import io.github.dfortto.abdict.ui.popup.PopupTranslateOverlay
+import io.github.dfortto.abdict.ui.popup.TtsVoicesDialog
 import io.github.dfortto.abdict.ui.theme.DictExpressiveTheme
 import io.github.dfortto.abdict.ui.tts.AndroidTtsManager
 import io.github.dfortto.abdict.ui.tts.TtsSpeakResult
+import io.github.dfortto.abdict.ui.tts.TtsVoiceOption
+import io.github.dfortto.abdict.ui.tts.TtsVoicesLoadState
 
 class MainActivity : ComponentActivity() {
 
@@ -39,8 +42,11 @@ class MainActivity : ComponentActivity() {
         DictionaryViewModel.Factory
     }
 
-    // Inicializado sob demanda (lazy) somente quando o usuário toca no ícone de pronúncia.
+    // Inicializado sob demanda (lazy) somente quando o usuário toca no ícone de pronúncia ou abre o seletor de vozes.
     private var ttsManager: AndroidTtsManager? = null
+    private var showTtsVoicesDialog by mutableStateOf(false)
+    private var ttsVoicesLoadState by mutableStateOf(TtsVoicesLoadState.LOADING)
+    private var availableTtsVoices by mutableStateOf<List<TtsVoiceOption>>(emptyList())
 
     // Recurso isolado por flavor (stub no-op no flavor `play`, completo no flavor `github`).
     private val copyAutoLookupFeature: CopyAutoLookupFeature = CopyAutoLookupFeatureProvider.get()
@@ -90,6 +96,7 @@ class MainActivity : ComponentActivity() {
             val expandSearchBarToken by viewModel.expandSearchBarToken.collectAsStateWithLifecycle()
             val importStatus by viewModel.importStatus.collectAsStateWithLifecycle()
             val catalogState by viewModel.catalogState.collectAsStateWithLifecycle()
+            val dictionaryVoiceNames by viewModel.dictionaryVoiceNames.collectAsStateWithLifecycle()
             val shouldShowOnboarding by viewModel.shouldShowOnboarding.collectAsStateWithLifecycle()
             val onboardingDownloadsCompleted by viewModel.onboardingDownloadsCompleted.collectAsStateWithLifecycle()
 
@@ -166,11 +173,27 @@ class MainActivity : ComponentActivity() {
                         onCopyEntry = ::copyEntryToClipboard,
                         onPronounceEntry = ::pronounceWord,
                         onReplaceSelectedText = ::replaceCallingTextAndFinish,
+                        onOpenPronunciationVoices = ::openPronunciationVoicesDialog,
                         isCopyAutoLookupSupported = copyAutoLookupFeature.isSupported,
                         isCopyAutoLookupEnabled = isCopyAutoLookupEnabled,
                         onToggleCopyAutoLookup = ::handleToggleCopyAutoLookup,
                         onDismiss = ::finishWithoutTransition
                     )
+
+                    if (showTtsVoicesDialog) {
+                        TtsVoicesDialog(
+                            dictionaries = dictionaries,
+                            savedVoiceNamesByDictionary = dictionaryVoiceNames,
+                            voicesLoadState = ttsVoicesLoadState,
+                            availableVoices = availableTtsVoices,
+                            onSelectVoice = viewModel::onSelectDictionaryVoice,
+                            onPreviewVoice = ::previewTtsVoice,
+                            onDismiss = {
+                                ttsManager?.stop()
+                                showTtsVoicesDialog = false
+                            }
+                        )
+                    }
 
                     if (copyAutoLookupFeature.isSupported && showCopyAutoLookupPermissionDialog) {
                         CopyAutoLookupPermissionDialog(
@@ -406,9 +429,42 @@ class MainActivity : ComponentActivity() {
         clipboard.setPrimaryClip(ClipData.newPlainText(entry.headword, formatted))
     }
 
-    private fun pronounceWord(word: String, languageHint: String?) {
-        val manager = ttsManager ?: AndroidTtsManager(applicationContext).also { ttsManager = it }
-        when (manager.speak(word, languageHint)) {
+    private fun getOrCreateTtsManager(): AndroidTtsManager {
+        return ttsManager ?: AndroidTtsManager(applicationContext).also { ttsManager = it }
+    }
+
+    private fun openPronunciationVoicesDialog() {
+        showTtsVoicesDialog = true
+        if (availableTtsVoices.isEmpty()) {
+            ttsVoicesLoadState = TtsVoicesLoadState.LOADING
+        }
+        getOrCreateTtsManager().loadAvailableVoices { loadState, voices ->
+            if (!isDestroyed) {
+                ttsVoicesLoadState = loadState
+                availableTtsVoices = voices
+            }
+        }
+    }
+
+    private fun previewTtsVoice(voiceOption: TtsVoiceOption) {
+        val manager = getOrCreateTtsManager()
+        handleTtsSpeakResult(manager.previewVoice(voiceOption))
+    }
+
+    private fun pronounceWord(word: String, languageHint: String?, dictionaryId: Long?) {
+        val manager = getOrCreateTtsManager()
+        val preferredVoiceName = dictionaryId?.let(viewModel::getSavedVoiceName)
+        handleTtsSpeakResult(
+            manager.speak(
+                text = word,
+                languageHint = languageHint,
+                preferredVoiceName = preferredVoiceName
+            )
+        )
+    }
+
+    private fun handleTtsSpeakResult(result: TtsSpeakResult) {
+        when (result) {
             TtsSpeakResult.SPOKEN -> Unit
             TtsSpeakResult.INITIALIZING -> {
                 Toast.makeText(this, R.string.tts_initializing, Toast.LENGTH_SHORT).show()

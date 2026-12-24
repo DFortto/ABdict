@@ -167,4 +167,20 @@
     <string name="copy_auto_lookup_dialog_done">Готово</string>
     <string name="copy_auto_lookup_service_label">ABdict — Поиск при копировании</string>
     <string name="copy_auto_lookup_service_description" formatted="false">100% офлайн. Определяет копирование слова в другом приложении и автоматически открывает всплывающий словарь ABdict.</string>
+
+    <!-- Per-dictionary TTS Pronunciation Voices -->
+    <string name="menu_pronunciation_voices">Голоса произношения</string>
+    <string name="tts_voices_dialog_title">Голоса произношения</string>
+    <string name="cd_tts_voices_back">Назад к словарям</string>
+    <string name="tts_voice_system_default">По умолчанию системы</string>
+    <string name="tts_voice_system_default_automatic">По умолчанию системы (Авто)</string>
+    <string name="tts_voices_loading">Загрузка голосов устройства…</string>
+    <string name="tts_voices_unavailable">На устройстве нет доступных голосов TTS или речевой движок не инициализирован.</string>
+    <string name="tts_voices_section_matching">Рекомендуемые для этого словаря</string>
+    <string name="tts_voices_section_all">Все голоса</string>
+    <string name="tts_voices_section_all_count">Все голоса (%1$d)</string>
+    <string name="tts_voice_tag_offline">Офлайн</string>
+    <string name="tts_voice_tag_online">Онлайн</string>
+    <string name="tts_voice_variant_number">Голос %1$d</string>
+    <string name="cd_tts_voice_preview">Прослушать голос</string>
 </resources>

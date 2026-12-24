@@ -167,4 +167,20 @@
     <string name="copy_auto_lookup_dialog_done">Selesai</string>
     <string name="copy_auto_lookup_service_label">ABdict Cari Otomatis Saat Salin</string>
     <string name="copy_auto_lookup_service_description" formatted="false">100% offline. Mendeteksi saat Anda menyalin kata di aplikasi lain dan membuka kamus pop-up ABdict secara otomatis.</string>
+
+    <!-- Per-dictionary TTS Pronunciation Voices -->
+    <string name="menu_pronunciation_voices">Suara pelafalan</string>
+    <string name="tts_voices_dialog_title">Suara pelafalan</string>
+    <string name="cd_tts_voices_back">Kembali ke daftar kamus</string>
+    <string name="tts_voice_system_default">Default sistem</string>
+    <string name="tts_voice_system_default_automatic">Default sistem (Otomatis)</string>
+    <string name="tts_voices_loading">Memuat suara perangkat…</string>
+    <string name="tts_voices_unavailable">Tidak ada suara TTS yang tersedia di perangkat ini atau mesin suara belum siap.</string>
+    <string name="tts_voices_section_matching">Direkomendasikan untuk kamus ini</string>
+    <string name="tts_voices_section_all">Semua suara</string>
+    <string name="tts_voices_section_all_count">Semua suara (%1$d)</string>
+    <string name="tts_voice_tag_offline">Offline</string>
+    <string name="tts_voice_tag_online">Online</string>
+    <string name="tts_voice_variant_number">Suara %1$d</string>
+    <string name="cd_tts_voice_preview">Pratinjau suara</string>
 </resources>

@@ -2,6 +2,8 @@
 package io.github.dfortto.abdict.ui.tts
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import io.github.dfortto.abdict.data.SafeLog
@@ -16,10 +18,15 @@ enum class TtsSpeakResult {
 }
 
 /**
- * Destino resolvido para a pronúncia de uma palavra, preservando a voz/sotaque configurados
- * pelo usuário no sistema sempre que compatíveis com o idioma do dicionário.
+ * Destino resolvido para a pronúncia de uma palavra, preservando a voz customizada por dicionário
+ * (quando selecionada e disponível) ou a voz/sotaque configurados pelo usuário no sistema.
  */
 internal sealed interface TtsTarget {
+    /**
+     * Aplica uma voz específica escolhida pelo usuário para o dicionário atual (`voice.name`).
+     */
+    data class UseCustomVoice(val voiceName: String) : TtsTarget
+
     /**
      * Preserva/restaura a voz padrão configurada pelo usuário (`tts.defaultVoice`)
      * sem sobrescrever o idioma do motor com um locale fixo.
@@ -40,6 +47,7 @@ internal sealed interface TtsTarget {
 internal interface TtsVoiceController {
     fun getDefaultVoiceLocale(): Locale?
     fun applyDefaultVoice(): Boolean
+    fun applyVoiceByName(voiceName: String): Boolean = false
     fun isLanguageAvailable(locale: Locale): Boolean
     fun applyLocale(locale: Locale): Boolean
 }
@@ -58,11 +66,19 @@ class AndroidTtsManager(context: Context) {
         UNAVAILABLE
     }
 
+    private data class PendingSpeechRequest(
+        val text: String,
+        val languageHint: String?,
+        val preferredVoiceName: String?
+    )
+
     private val appContext = context.applicationContext
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var textToSpeech: TextToSpeech? = null
     private var state: EngineState = EngineState.IDLE
     private var isShutdown: Boolean = false
-    private var pendingSpeech: Pair<String, String?>? = null
+    private var pendingSpeech: PendingSpeechRequest? = null
+    private val pendingVoicesCallbacks = mutableListOf<(TtsVoicesLoadState, List<TtsVoiceOption>) -> Unit>()
     private var hasOverriddenDefaultVoice: Boolean = false
 
     private fun startInitializationLocked() {
@@ -76,6 +92,7 @@ class AndroidTtsManager(context: Context) {
             SafeLog.w("Failed to initialize Android TextToSpeech", t)
             state = EngineState.UNAVAILABLE
             pendingSpeech = null
+            dispatchVoicesCallbacksLocked(TtsVoicesLoadState.UNAVAILABLE, emptyList())
         }
     }
 
@@ -87,6 +104,7 @@ class AndroidTtsManager(context: Context) {
                 textToSpeech?.shutdown()
             }
             textToSpeech = null
+            dispatchVoicesCallbacksLocked(TtsVoicesLoadState.UNAVAILABLE, emptyList())
             return
         }
 
@@ -94,6 +112,7 @@ class AndroidTtsManager(context: Context) {
             state = EngineState.UNAVAILABLE
             pendingSpeech = null
             SafeLog.w("TextToSpeech initialization failed with status=$status")
+            dispatchVoicesCallbacksLocked(TtsVoicesLoadState.UNAVAILABLE, emptyList())
             return
         }
 
@@ -101,15 +120,68 @@ class AndroidTtsManager(context: Context) {
         state = EngineState.READY
         hasOverriddenDefaultVoice = false
 
+        val voices = readInstalledVoiceOptionsLocked()
+        dispatchVoicesCallbacksLocked(TtsVoicesLoadState.READY, voices)
+
         val queued = pendingSpeech
         pendingSpeech = null
         if (queued != null) {
-            speak(queued.first, queued.second)
+            speak(
+                text = queued.text,
+                languageHint = queued.languageHint,
+                preferredVoiceName = queued.preferredVoiceName
+            )
+        }
+    }
+
+    /**
+     * Carrega a lista de vozes nativas instaladas no aparelho (inicializando o motor TTS sob
+     * demanda se necessário) e notifica o callback na thread principal.
+     */
+    @Synchronized
+    fun loadAvailableVoices(onLoaded: (TtsVoicesLoadState, List<TtsVoiceOption>) -> Unit) {
+        if (isShutdown || state == EngineState.UNAVAILABLE) {
+            mainHandler.post { onLoaded(TtsVoicesLoadState.UNAVAILABLE, emptyList()) }
+            return
+        }
+
+        when (state) {
+            EngineState.READY -> {
+                val voices = readInstalledVoiceOptionsLocked()
+                mainHandler.post { onLoaded(TtsVoicesLoadState.READY, voices) }
+            }
+
+            EngineState.IDLE -> {
+                pendingVoicesCallbacks.add(onLoaded)
+                startInitializationLocked()
+            }
+
+            EngineState.INITIALIZING -> {
+                pendingVoicesCallbacks.add(onLoaded)
+            }
+
+            EngineState.UNAVAILABLE -> {
+                mainHandler.post { onLoaded(TtsVoicesLoadState.UNAVAILABLE, emptyList()) }
+            }
         }
     }
 
     @Synchronized
-    fun speak(text: String, languageHint: String? = null): TtsSpeakResult {
+    fun previewVoice(voiceOption: TtsVoiceOption): TtsSpeakResult {
+        val sampleWord = TtsVoiceCatalogBuilder.samplePreviewWord(voiceOption.locale)
+        return speak(
+            text = sampleWord,
+            languageHint = voiceOption.baseLanguage,
+            preferredVoiceName = voiceOption.voiceName
+        )
+    }
+
+    @Synchronized
+    fun speak(
+        text: String,
+        languageHint: String? = null,
+        preferredVoiceName: String? = null
+    ): TtsSpeakResult {
         val cleaned = text.trim()
         if (cleaned.isEmpty() || isShutdown) {
             return TtsSpeakResult.UNAVAILABLE
@@ -117,7 +189,11 @@ class AndroidTtsManager(context: Context) {
 
         return when (state) {
             EngineState.IDLE -> {
-                pendingSpeech = cleaned to languageHint
+                pendingSpeech = PendingSpeechRequest(
+                    text = cleaned,
+                    languageHint = languageHint,
+                    preferredVoiceName = preferredVoiceName
+                )
                 startInitializationLocked()
                 if (state == EngineState.UNAVAILABLE) {
                     TtsSpeakResult.UNAVAILABLE
@@ -127,7 +203,11 @@ class AndroidTtsManager(context: Context) {
             }
 
             EngineState.INITIALIZING -> {
-                pendingSpeech = cleaned to languageHint
+                pendingSpeech = PendingSpeechRequest(
+                    text = cleaned,
+                    languageHint = languageHint,
+                    preferredVoiceName = preferredVoiceName
+                )
                 TtsSpeakResult.INITIALIZING
             }
 
@@ -140,6 +220,7 @@ class AndroidTtsManager(context: Context) {
                 val applied = applyResolvedTarget(
                     controller = controller,
                     languageHint = languageHint,
+                    preferredVoiceName = preferredVoiceName,
                     systemLocale = systemLocale,
                     wasOverridden = hasOverriddenDefaultVoice
                 )
@@ -176,6 +257,7 @@ class AndroidTtsManager(context: Context) {
         if (isShutdown) return
         isShutdown = true
         pendingSpeech = null
+        pendingVoicesCallbacks.clear()
         hasOverriddenDefaultVoice = false
         state = EngineState.UNAVAILABLE
         runCatching {
@@ -183,6 +265,40 @@ class AndroidTtsManager(context: Context) {
             textToSpeech?.shutdown()
         }
         textToSpeech = null
+    }
+
+    private fun readInstalledVoiceOptionsLocked(): List<TtsVoiceOption> {
+        val tts = textToSpeech ?: return emptyList()
+        val rawVoices = runCatching {
+            tts.voices.orEmpty().mapNotNull { voice ->
+                runCatching {
+                    val locale = voice.locale ?: return@runCatching null
+                    val name = voice.name?.trim()?.takeIf { it.isNotEmpty() } ?: return@runCatching null
+                    RawTtsVoice(
+                        name = name,
+                        locale = locale,
+                        isNetworkConnectionRequired = voice.isNetworkConnectionRequired,
+                        features = voice.features?.toSet().orEmpty()
+                    )
+                }.getOrNull()
+            }
+        }.getOrElse { err ->
+            SafeLog.w("Failed to read TextToSpeech.voices", err)
+            emptyList()
+        }
+        return TtsVoiceCatalogBuilder.buildVoiceOptions(rawVoices, displayLocale = Locale.getDefault())
+    }
+
+    private fun dispatchVoicesCallbacksLocked(
+        loadState: TtsVoicesLoadState,
+        voices: List<TtsVoiceOption>
+    ) {
+        if (pendingVoicesCallbacks.isEmpty()) return
+        val callbacks = pendingVoicesCallbacks.toList()
+        pendingVoicesCallbacks.clear()
+        mainHandler.post {
+            callbacks.forEach { cb -> cb(loadState, voices) }
+        }
     }
 
     private class AndroidTextToSpeechController(
@@ -206,6 +322,22 @@ class AndroidTtsManager(context: Context) {
             }
             val voiceLocale = runCatching { defaultVoice.locale }.getOrNull() ?: return false
             return applyLocale(voiceLocale)
+        }
+
+        override fun applyVoiceByName(voiceName: String): Boolean {
+            val cleanedName = voiceName.trim()
+            if (cleanedName.isEmpty()) return false
+            val matchedVoice = runCatching {
+                tts.voices.orEmpty().firstOrNull { candidate ->
+                    candidate != null &&
+                        candidate.name == cleanedName &&
+                        TtsVoiceCatalogBuilder.isVoiceInstalled(candidate.features)
+                }
+            }.getOrNull() ?: return false
+
+            val status = runCatching { tts.setVoice(matchedVoice) }
+                .getOrDefault(TextToSpeech.ERROR)
+            return status == TextToSpeech.SUCCESS
         }
 
         override fun isLanguageAvailable(locale: Locale): Boolean {
@@ -356,9 +488,21 @@ class AndroidTtsManager(context: Context) {
         internal fun applyResolvedTarget(
             controller: TtsVoiceController,
             languageHint: String?,
+            preferredVoiceName: String? = null,
             systemLocale: Locale = Locale.getDefault(),
             wasOverridden: Boolean = false
         ): ApplyTargetOutcome {
+            // Prioridade 1: voz customizada salva para este dicionário (se ainda existir no aparelho).
+            val cleanedPreferred = preferredVoiceName?.trim()?.takeIf { it.isNotEmpty() }
+            if (cleanedPreferred != null && controller.applyVoiceByName(cleanedPreferred)) {
+                return ApplyTargetOutcome(
+                    success = true,
+                    overriddenDefaultVoice = true,
+                    target = TtsTarget.UseCustomVoice(cleanedPreferred)
+                )
+            }
+
+            // Prioridade 2: comportamento automático (tts.defaultVoice / idioma do sistema / idioma do dicionário).
             val defaultVoiceLocale = controller.getDefaultVoiceLocale()
             val target = resolveTtsTarget(
                 languageHint = languageHint,
@@ -368,6 +512,15 @@ class AndroidTtsManager(context: Context) {
             )
 
             return when (target) {
+                is TtsTarget.UseCustomVoice -> {
+                    val applied = controller.applyVoiceByName(target.voiceName)
+                    ApplyTargetOutcome(
+                        success = applied,
+                        overriddenDefaultVoice = applied || wasOverridden,
+                        target = target
+                    )
+                }
+
                 TtsTarget.UseDefaultVoice -> {
                     val restoredVoice = controller.applyDefaultVoice()
                     if (restoredVoice) {

@@ -167,4 +167,20 @@
     <string name="copy_auto_lookup_dialog_done">Selesai</string>
     <string name="copy_auto_lookup_service_label">ABdict Cari Automatik Semasa Salin</string>
     <string name="copy_auto_lookup_service_description" formatted="false">100% luar talian. Mengesan apabila anda menyalin perkataan dalam apl lain dan membuka kamus pop timbul ABdict secara automatik.</string>
+
+    <!-- Per-dictionary TTS Pronunciation Voices -->
+    <string name="menu_pronunciation_voices">Suara sebutan</string>
+    <string name="tts_voices_dialog_title">Suara sebutan</string>
+    <string name="cd_tts_voices_back">Kembali ke kamus</string>
+    <string name="tts_voice_system_default">Lalai sistem</string>
+    <string name="tts_voice_system_default_automatic">Lalai sistem (Automatik)</string>
+    <string name="tts_voices_loading">Memuatkan suara peranti…</string>
+    <string name="tts_voices_unavailable">Tiada suara TTS tersedia pada peranti ini atau enjin pertuturan belum dimulakan.</string>
+    <string name="tts_voices_section_matching">Disyorkan untuk kamus ini</string>
+    <string name="tts_voices_section_all">Semua suara</string>
+    <string name="tts_voices_section_all_count">Semua suara (%1$d)</string>
+    <string name="tts_voice_tag_offline">Luar talian</string>
+    <string name="tts_voice_tag_online">Dalam talian</string>
+    <string name="tts_voice_variant_number">Suara %1$d</string>
+    <string name="cd_tts_voice_preview">Pratonton suara</string>
 </resources>

@@ -167,4 +167,20 @@
     <string name="copy_auto_lookup_dialog_done">تم</string>
     <string name="copy_auto_lookup_service_label">ABdict — البحث عند النسخ</string>
     <string name="copy_auto_lookup_service_description" formatted="false">يعمل 100% دون إنترنت. يكتشف نسخ كلمة في تطبيق آخر ويفتح قاموس ABdict المنبثق تلقائيًا.</string>
+
+    <!-- Per-dictionary TTS Pronunciation Voices -->
+    <string name="menu_pronunciation_voices">أصوات النطق</string>
+    <string name="tts_voices_dialog_title">أصوات النطق</string>
+    <string name="cd_tts_voices_back">العودة إلى القواميس</string>
+    <string name="tts_voice_system_default">افتراضي النظام</string>
+    <string name="tts_voice_system_default_automatic">افتراضي النظام (تلقائي)</string>
+    <string name="tts_voices_loading">جارٍ تحميل أصوات الجهاز…</string>
+    <string name="tts_voices_unavailable">لا توجد أصوات TTS متاحة على هذا الجهاز أو لم يتم تهيئة محرك النطق.</string>
+    <string name="tts_voices_section_matching">مقترحة لهذا القاموس</string>
+    <string name="tts_voices_section_all">جميع الأصوات</string>
+    <string name="tts_voices_section_all_count">جميع الأصوات (%1$d)</string>
+    <string name="tts_voice_tag_offline">دون إنترنت</string>
+    <string name="tts_voice_tag_online">عبر الإنترنت</string>
+    <string name="tts_voice_variant_number">الصوت %1$d</string>
+    <string name="cd_tts_voice_preview">معاينة الصوت</string>
 </resources>

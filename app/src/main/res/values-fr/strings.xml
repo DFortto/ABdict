@@ -167,4 +167,20 @@
     <string name="copy_auto_lookup_dialog_done">Terminer</string>
     <string name="copy_auto_lookup_service_label">ABdict — Recherche à la copie</string>
     <string name="copy_auto_lookup_service_description" formatted="false">100% hors ligne. Détecte la copie d’un mot dans une autre application et ouvre automatiquement le dictionnaire contextuel ABdict.</string>
+
+    <!-- Per-dictionary TTS Pronunciation Voices -->
+    <string name="menu_pronunciation_voices">Voix de prononciation</string>
+    <string name="tts_voices_dialog_title">Voix de prononciation</string>
+    <string name="cd_tts_voices_back">Retour aux dictionnaires</string>
+    <string name="tts_voice_system_default">Par défaut du système</string>
+    <string name="tts_voice_system_default_automatic">Par défaut du système (Automatique)</string>
+    <string name="tts_voices_loading">Chargement des voix de l’appareil…</string>
+    <string name="tts_voices_unavailable">Aucune voix TTS n’est disponible sur cet appareil ou le moteur vocal n’est pas initialisé.</string>
+    <string name="tts_voices_section_matching">Recommandées pour ce dictionnaire</string>
+    <string name="tts_voices_section_all">Toutes les voix</string>
+    <string name="tts_voices_section_all_count">Toutes les voix (%1$d)</string>
+    <string name="tts_voice_tag_offline">Hors ligne</string>
+    <string name="tts_voice_tag_online">En ligne</string>
+    <string name="tts_voice_variant_number">Voix %1$d</string>
+    <string name="cd_tts_voice_preview">Écouter un aperçu</string>
 </resources>

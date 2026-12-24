@@ -29,6 +29,8 @@ import io.github.dfortto.abdict.data.repository.DictionaryRepository
 import io.github.dfortto.abdict.data.repository.ImportProgress
 import io.github.dfortto.abdict.data.worker.DictionaryImportWorker
 import io.github.dfortto.abdict.domain.parser.DictionaryInputSource
+import io.github.dfortto.abdict.ui.tts.SharedPreferencesTtsVoicePreferences
+import io.github.dfortto.abdict.ui.tts.TtsVoicePreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -99,7 +101,8 @@ private data class SearchRequest(
 class DictionaryViewModel(
     private val repository: DictionaryRepository,
     private val catalogRepository: DictionaryCatalogRepository = DictionaryCatalogRepository(),
-    private val uiPrefs: SharedPreferences? = null
+    private val uiPrefs: SharedPreferences? = null,
+    private val ttsVoicePreferences: TtsVoicePreferences = SharedPreferencesTtsVoicePreferences(uiPrefs)
 ) : ViewModel() {
 
     private val _activeSection = MutableStateFlow(PopupSection.SEARCH)
@@ -162,6 +165,9 @@ class DictionaryViewModel(
 
     private val _catalogState = MutableStateFlow(DictionaryCatalogUiState())
     val catalogState: StateFlow<DictionaryCatalogUiState> = _catalogState.asStateFlow()
+
+    private val _dictionaryVoiceNames = MutableStateFlow(ttsVoicePreferences.getAllSavedVoices())
+    val dictionaryVoiceNames: StateFlow<Map<Long, String>> = _dictionaryVoiceNames.asStateFlow()
 
     private var importObserverJob: Job? = null
     private var builtInObserverJob: Job? = null
@@ -504,12 +510,28 @@ class DictionaryViewModel(
     }
 
     fun onDeleteDictionary(dictionaryId: Long) {
+        ttsVoicePreferences.clearVoiceForDictionary(dictionaryId)
+        _dictionaryVoiceNames.value = _dictionaryVoiceNames.value - dictionaryId
         viewModelScope.launch {
             if (_selectedDictionaryId.value == dictionaryId) {
                 _selectedDictionaryId.value = null
             }
             repository.deleteDictionary(dictionaryId)
         }
+    }
+
+    fun onSelectDictionaryVoice(dictionaryId: Long, voiceName: String?) {
+        val cleaned = voiceName?.trim()?.takeIf { it.isNotEmpty() }
+        ttsVoicePreferences.setVoiceName(dictionaryId, cleaned)
+        _dictionaryVoiceNames.value = if (cleaned == null) {
+            _dictionaryVoiceNames.value - dictionaryId
+        } else {
+            _dictionaryVoiceNames.value + (dictionaryId to cleaned)
+        }
+    }
+
+    fun getSavedVoiceName(dictionaryId: Long): String? {
+        return _dictionaryVoiceNames.value[dictionaryId] ?: ttsVoicePreferences.getVoiceName(dictionaryId)
     }
 
     fun onReorderDictionaries(orderedDictionaryIds: List<Long>) {

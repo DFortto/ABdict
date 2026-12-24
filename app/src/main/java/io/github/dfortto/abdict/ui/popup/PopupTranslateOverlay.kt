@@ -230,8 +230,9 @@ fun PopupTranslateOverlay(
     onImportUri: (Uri, String) -> Unit,
     onDismissImportMessage: () -> Unit,
     onCopyEntry: (DictionarySearchResult) -> Unit,
-    onPronounceEntry: (word: String, languageHint: String?) -> Unit = { _, _ -> },
+    onPronounceEntry: (word: String, languageHint: String?, dictionaryId: Long?) -> Unit = { _, _, _ -> },
     onReplaceSelectedText: (String) -> Unit,
+    onOpenPronunciationVoices: () -> Unit = {},
     isCopyAutoLookupSupported: Boolean = false,
     isCopyAutoLookupEnabled: Boolean = false,
     onToggleCopyAutoLookup: (Boolean) -> Unit = {},
@@ -389,6 +390,7 @@ fun PopupTranslateOverlay(
                 onToggleDynamicColor = onToggleDynamicColor,
                 onCardOpacityChange = onCardOpacityChange,
                 onImportDictionary = ::launchDictionaryFilePicker,
+                onOpenPronunciationVoices = onOpenPronunciationVoices,
                 onOpenFeedback = { showFeedbackDialog = true },
                 onOpenAbout = { showAboutDialog = true },
                 onClose = ::requestDismiss
@@ -693,7 +695,7 @@ fun PopupTranslateOverlay(
                                     copiedEntryId = entry.id
                                 },
                                 onPronounceClick = { entry, sourceLanguage ->
-                                    onPronounceEntry(entry.headword, sourceLanguage)
+                                    onPronounceEntry(entry.headword, sourceLanguage, entry.dictionaryId)
                                 },
                                 onReplaceClick = { entry ->
                                     onReplaceSelectedText(entry.headword)
@@ -796,6 +798,7 @@ private fun PopupTopBar(
     onToggleDynamicColor: () -> Unit,
     onCardOpacityChange: (Float) -> Unit,
     onImportDictionary: () -> Unit,
+    onOpenPronunciationVoices: () -> Unit,
     onOpenFeedback: () -> Unit,
     onOpenAbout: () -> Unit,
     onClose: () -> Unit
@@ -874,6 +877,19 @@ private fun PopupTopBar(
                         onClick = {
                             menuExpanded = false
                             onImportDictionary()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_pronunciation_voices)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                contentDescription = null
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onOpenPronunciationVoices()
                         }
                     )
                     DropdownMenuItem(

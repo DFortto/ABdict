@@ -167,4 +167,20 @@
     <string name="copy_auto_lookup_dialog_done">Fertig</string>
     <string name="copy_auto_lookup_service_label">ABdict — Beim Kopieren öffnen</string>
     <string name="copy_auto_lookup_service_description" formatted="false">100% offline. Erkennt das Kopieren eines Wortes in einer anderen App und öffnet automatisch das ABdict-Pop-up-Wörterbuch.</string>
+
+    <!-- Per-dictionary TTS Pronunciation Voices -->
+    <string name="menu_pronunciation_voices">Aussprachestimmen</string>
+    <string name="tts_voices_dialog_title">Aussprachestimmen</string>
+    <string name="cd_tts_voices_back">Zurück zu Wörterbüchern</string>
+    <string name="tts_voice_system_default">Systemstandard</string>
+    <string name="tts_voice_system_default_automatic">Systemstandard (Automatisch)</string>
+    <string name="tts_voices_loading">Gerätestimmen werden geladen…</string>
+    <string name="tts_voices_unavailable">Auf diesem Gerät sind keine TTS-Stimmen verfügbar oder die Sprachausgabe ist nicht initialisiert.</string>
+    <string name="tts_voices_section_matching">Empfohlen für dieses Wörterbuch</string>
+    <string name="tts_voices_section_all">Alle Stimmen</string>
+    <string name="tts_voices_section_all_count">Alle Stimmen (%1$d)</string>
+    <string name="tts_voice_tag_offline">Offline</string>
+    <string name="tts_voice_tag_online">Online</string>
+    <string name="tts_voice_variant_number">Stimme %1$d</string>
+    <string name="cd_tts_voice_preview">Stimme probehören</string>
 </resources>

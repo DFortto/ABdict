@@ -167,4 +167,20 @@
     <string name="copy_auto_lookup_dialog_done">সম্পন্ন</string>
     <string name="copy_auto_lookup_service_label">ABdict কপিতে স্বয়ংক্রিয় অনুসন্ধান</string>
     <string name="copy_auto_lookup_service_description" formatted="false">100% অফলাইন। অন্য অ্যাপে কোনো শব্দ কপি করলে স্বয়ংক্রিয়ভাবে ABdict পপ-আপ অভিধান খোলে।</string>
+
+    <!-- Per-dictionary TTS Pronunciation Voices -->
+    <string name="menu_pronunciation_voices">উচ্চারণের কণ্ঠস্বর</string>
+    <string name="tts_voices_dialog_title">উচ্চারণের কণ্ঠস্বর</string>
+    <string name="cd_tts_voices_back">অভিধান তালিকায় ফিরুন</string>
+    <string name="tts_voice_system_default">সিস্টেম ডিফল্ট</string>
+    <string name="tts_voice_system_default_automatic">সিস্টেম ডিফল্ট (স্বয়ংক্রিয়)</string>
+    <string name="tts_voices_loading">ডিভাইসের কণ্ঠস্বর লোড হচ্ছে…</string>
+    <string name="tts_voices_unavailable">এই ডিভাইসে কোনো TTS কণ্ঠস্বর উপলব্ধ নেই বা স্পিচ ইঞ্জিন চালু হয়নি।</string>
+    <string name="tts_voices_section_matching">এই অভিধানের জন্য সুপারিশকৃত</string>
+    <string name="tts_voices_section_all">সব কণ্ঠস্বর</string>
+    <string name="tts_voices_section_all_count">সব কণ্ঠস্বর (%1$d)</string>
+    <string name="tts_voice_tag_offline">অফলাইন</string>
+    <string name="tts_voice_tag_online">অনলাইন</string>
+    <string name="tts_voice_variant_number">কণ্ঠ %1$d</string>
+    <string name="cd_tts_voice_preview">কণ্ঠের প্রিভিউ শুনুন</string>
 </resources>

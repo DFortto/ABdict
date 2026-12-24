@@ -167,4 +167,20 @@
     <string name="copy_auto_lookup_dialog_done">סיום</string>
     <string name="copy_auto_lookup_service_label">ABdict חיפוש אוטומטי בהעתקה</string>
     <string name="copy_auto_lookup_service_description" formatted="false">100% ללא אינטרנט. מזהה העתקת מילה באפליקציה אחרת ופותח אוטומטית את המילון הקופץ של ABdict.</string>
+
+    <!-- Per-dictionary TTS Pronunciation Voices -->
+    <string name="menu_pronunciation_voices">קולות הגייה</string>
+    <string name="tts_voices_dialog_title">קולות הגייה</string>
+    <string name="cd_tts_voices_back">חזרה למילונים</string>
+    <string name="tts_voice_system_default">ברירת מחדל של המערכת</string>
+    <string name="tts_voice_system_default_automatic">ברירת מחדל של המערכת (אוטומטי)</string>
+    <string name="tts_voices_loading">טוען קולות מהמכשיר…</string>
+    <string name="tts_voices_unavailable">אין קולות TTS זמינים במכשיר זה או שמנוע הדיבור לא אותחל.</string>
+    <string name="tts_voices_section_matching">מומלצים למילון זה</string>
+    <string name="tts_voices_section_all">כל הקולות</string>
+    <string name="tts_voices_section_all_count">כל הקולות (%1$d)</string>
+    <string name="tts_voice_tag_offline">ללא אינטרנט</string>
+    <string name="tts_voice_tag_online">מקוון</string>
+    <string name="tts_voice_variant_number">קול %1$d</string>
+    <string name="cd_tts_voice_preview">תצוגה מקדימה של הקול</string>
 </resources>

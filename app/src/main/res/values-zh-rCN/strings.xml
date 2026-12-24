@@ -167,4 +167,20 @@
     <string name="copy_auto_lookup_dialog_done">完成</string>
     <string name="copy_auto_lookup_service_label">ABdict 复制自动查词</string>
     <string name="copy_auto_lookup_service_description" formatted="false">100% 离线。在检测到您在其他应用中复制词语时，自动打开 ABdict 弹窗词典。</string>
+
+    <!-- Per-dictionary TTS Pronunciation Voices -->
+    <string name="menu_pronunciation_voices">发音语音</string>
+    <string name="tts_voices_dialog_title">发音语音</string>
+    <string name="cd_tts_voices_back">返回词典列表</string>
+    <string name="tts_voice_system_default">系统默认</string>
+    <string name="tts_voice_system_default_automatic">系统默认（自动）</string>
+    <string name="tts_voices_loading">正在加载设备语音…</string>
+    <string name="tts_voices_unavailable">此设备上没有可用的 TTS 语音，或语音引擎尚未初始化。</string>
+    <string name="tts_voices_section_matching">此词典推荐</string>
+    <string name="tts_voices_section_all">全部语音</string>
+    <string name="tts_voices_section_all_count">全部语音（%1$d）</string>
+    <string name="tts_voice_tag_offline">离线</string>
+    <string name="tts_voice_tag_online">在线</string>
+    <string name="tts_voice_variant_number">语音 %1$d</string>
+    <string name="cd_tts_voice_preview">试听语音</string>
 </resources>

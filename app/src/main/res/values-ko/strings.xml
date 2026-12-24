@@ -167,4 +167,20 @@
     <string name="copy_auto_lookup_dialog_done">완료</string>
     <string name="copy_auto_lookup_service_label">ABdict 복사 시 자동 검색</string>
     <string name="copy_auto_lookup_service_description" formatted="false">100% 오프라인. 다른 앱에서 단어를 복사하면 ABdict 팝업 사전을 자동으로 엽니다.</string>
+
+    <!-- Per-dictionary TTS Pronunciation Voices -->
+    <string name="menu_pronunciation_voices">발음 음성</string>
+    <string name="tts_voices_dialog_title">발음 음성</string>
+    <string name="cd_tts_voices_back">사전 목록으로 돌아가기</string>
+    <string name="tts_voice_system_default">시스템 기본값</string>
+    <string name="tts_voice_system_default_automatic">시스템 기본값 (자동)</string>
+    <string name="tts_voices_loading">기기 음성 불러오는 중…</string>
+    <string name="tts_voices_unavailable">이 기기에서 사용할 수 있는 TTS 음성이 없거나 음성 엔진이 초기화되지 않았습니다.</string>
+    <string name="tts_voices_section_matching">이 사전에 추천</string>
+    <string name="tts_voices_section_all">모든 음성</string>
+    <string name="tts_voices_section_all_count">모든 음성 (%1$d)</string>
+    <string name="tts_voice_tag_offline">오프라인</string>
+    <string name="tts_voice_tag_online">온라인</string>
+    <string name="tts_voice_variant_number">음성 %1$d</string>
+    <string name="cd_tts_voice_preview">음성 미리 듣기</string>
 </resources>

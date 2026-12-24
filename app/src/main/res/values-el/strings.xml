@@ -167,4 +167,20 @@
     <string name="copy_auto_lookup_dialog_done">Τέλος</string>
     <string name="copy_auto_lookup_service_label">ABdict Αυτόματη αναζήτηση</string>
     <string name="copy_auto_lookup_service_description" formatted="false">100% εκτός σύνδεσης. Ανιχνεύει πότε αντιγράφετε μια λέξη σε άλλη εφαρμογή και ανοίγει αυτόματα το αναδυόμενο λεξικό ABdict.</string>
+
+    <!-- Per-dictionary TTS Pronunciation Voices -->
+    <string name="menu_pronunciation_voices">Φωνές προφοράς</string>
+    <string name="tts_voices_dialog_title">Φωνές προφοράς</string>
+    <string name="cd_tts_voices_back">Επιστροφή στα λεξικά</string>
+    <string name="tts_voice_system_default">Προεπιλογή συστήματος</string>
+    <string name="tts_voice_system_default_automatic">Προεπιλογή συστήματος (Αυτόματο)</string>
+    <string name="tts_voices_loading">Φόρτωση φωνών συσκευής…</string>
+    <string name="tts_voices_unavailable">Δεν υπάρχουν διαθέσιμες φωνές TTS σε αυτή τη συσκευή ή η μηχανή ομιλίας δεν έχει αρχικοποιηθεί.</string>
+    <string name="tts_voices_section_matching">Προτεινόμενες για αυτό το λεξικό</string>
+    <string name="tts_voices_section_all">Όλες οι φωνές</string>
+    <string name="tts_voices_section_all_count">Όλες οι φωνές (%1$d)</string>
+    <string name="tts_voice_tag_offline">Εκτός σύνδεσης</string>
+    <string name="tts_voice_tag_online">Σε σύνδεση</string>
+    <string name="tts_voice_variant_number">Φωνή %1$d</string>
+    <string name="cd_tts_voice_preview">Προεπισκόπηση φωνής</string>
 </resources>
