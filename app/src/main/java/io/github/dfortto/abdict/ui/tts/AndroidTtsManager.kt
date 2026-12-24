@@ -3,7 +3,9 @@ package io.github.dfortto.abdict.ui.tts
 
 import android.content.Context
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import io.github.dfortto.abdict.data.SafeLog
+import io.github.dfortto.abdict.data.catalog.FreeDictLanguageNames
 import java.util.Locale
 
 enum class TtsSpeakResult {
@@ -14,9 +16,38 @@ enum class TtsSpeakResult {
 }
 
 /**
+ * Destino resolvido para a pronúncia de uma palavra, preservando a voz/sotaque configurados
+ * pelo usuário no sistema sempre que compatíveis com o idioma do dicionário.
+ */
+internal sealed interface TtsTarget {
+    /**
+     * Preserva/restaura a voz padrão configurada pelo usuário (`tts.defaultVoice`)
+     * sem sobrescrever o idioma do motor com um locale fixo.
+     */
+    data object UseDefaultVoice : TtsTarget
+
+    /**
+     * Aplica um [Locale] específico para esta fala (ex.: `Locale.getDefault()` quando o motor
+     * não informa `defaultVoice`, ou um idioma estrangeiro diferente do padrão do usuário).
+     */
+    data class UseLocale(val locale: Locale) : TtsTarget
+}
+
+/**
+ * Abstração mínima do motor de TTS usada internamente para aplicar [TtsTarget] de forma segura
+ * e permitir testes unitários determinísticos de troca e restauração de voz.
+ */
+internal interface TtsVoiceController {
+    fun getDefaultVoiceLocale(): Locale?
+    fun applyDefaultVoice(): Boolean
+    fun isLanguageAvailable(locale: Locale): Boolean
+    fun applyLocale(locale: Locale): Boolean
+}
+
+/**
  * Gerenciador de pronúncia nativo via Android [TextToSpeech] com inicialização preguiçosa
- * (não bloqueia o `onCreate()` da Activity), seleção automática de idioma e limpeza completa
- * no ciclo de vida para evitar vazamento de memória.
+ * (não bloqueia o `onCreate()` da Activity), respeito à voz/sotaque padrão configurados pelo
+ * usuário no sistema e limpeza completa no ciclo de vida para evitar vazamento de memória.
  */
 class AndroidTtsManager(context: Context) {
 
@@ -32,6 +63,7 @@ class AndroidTtsManager(context: Context) {
     private var state: EngineState = EngineState.IDLE
     private var isShutdown: Boolean = false
     private var pendingSpeech: Pair<String, String?>? = null
+    private var hasOverriddenDefaultVoice: Boolean = false
 
     private fun startInitializationLocked() {
         if (state != EngineState.IDLE || isShutdown) return
@@ -65,11 +97,9 @@ class AndroidTtsManager(context: Context) {
             return
         }
 
+        // Mantém a voz e o idioma padrão configurados pelo usuário no sistema sem sobrescrevê-los.
         state = EngineState.READY
-        val tts = textToSpeech
-        if (tts != null) {
-            applyBestLocale(tts, requestedLocale = Locale.US)
-        }
+        hasOverriddenDefaultVoice = false
 
         val queued = pendingSpeech
         pendingSpeech = null
@@ -105,10 +135,18 @@ class AndroidTtsManager(context: Context) {
 
             EngineState.READY -> {
                 val tts = textToSpeech ?: return TtsSpeakResult.UNAVAILABLE
-                val targetLocale = resolveLocale(languageHint)
-                if (!applyBestLocale(tts, targetLocale)) {
+                val controller = AndroidTextToSpeechController(tts)
+                val systemLocale = Locale.getDefault()
+                val applied = applyResolvedTarget(
+                    controller = controller,
+                    languageHint = languageHint,
+                    systemLocale = systemLocale,
+                    wasOverridden = hasOverriddenDefaultVoice
+                )
+                if (!applied.success) {
                     return TtsSpeakResult.LANGUAGE_NOT_SUPPORTED
                 }
+                hasOverriddenDefaultVoice = applied.overriddenDefaultVoice
 
                 try {
                     val result = tts.speak(cleaned, TextToSpeech.QUEUE_FLUSH, null, null)
@@ -138,6 +176,7 @@ class AndroidTtsManager(context: Context) {
         if (isShutdown) return
         isShutdown = true
         pendingSpeech = null
+        hasOverriddenDefaultVoice = false
         state = EngineState.UNAVAILABLE
         runCatching {
             textToSpeech?.stop()
@@ -146,53 +185,224 @@ class AndroidTtsManager(context: Context) {
         textToSpeech = null
     }
 
-    private fun applyBestLocale(tts: TextToSpeech, requestedLocale: Locale): Boolean {
-        val candidates = linkedSetOf(
-            requestedLocale,
-            Locale.US,
-            Locale.UK,
-            Locale.getDefault()
-        )
-        for (locale in candidates) {
-            val status = runCatching { tts.setLanguage(locale) }
-                .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
-            if (status != TextToSpeech.LANG_MISSING_DATA &&
-                status != TextToSpeech.LANG_NOT_SUPPORTED
-            ) {
+    private class AndroidTextToSpeechController(
+        private val tts: TextToSpeech
+    ) : TtsVoiceController {
+
+        private fun safeDefaultVoice(): Voice? {
+            return runCatching { tts.defaultVoice }.getOrNull()
+        }
+
+        override fun getDefaultVoiceLocale(): Locale? {
+            return runCatching { safeDefaultVoice()?.locale }.getOrNull()
+        }
+
+        override fun applyDefaultVoice(): Boolean {
+            val defaultVoice = safeDefaultVoice() ?: return false
+            val voiceStatus = runCatching { tts.setVoice(defaultVoice) }
+                .getOrDefault(TextToSpeech.ERROR)
+            if (voiceStatus == TextToSpeech.SUCCESS) {
                 return true
             }
+            val voiceLocale = runCatching { defaultVoice.locale }.getOrNull() ?: return false
+            return applyLocale(voiceLocale)
         }
-        return false
+
+        override fun isLanguageAvailable(locale: Locale): Boolean {
+            val status = runCatching { tts.isLanguageAvailable(locale) }
+                .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+            return status >= TextToSpeech.LANG_AVAILABLE
+        }
+
+        override fun applyLocale(locale: Locale): Boolean {
+            val status = runCatching { tts.setLanguage(locale) }
+                .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+            if (status >= TextToSpeech.LANG_AVAILABLE) {
+                return true
+            }
+            if (locale.country.isNotBlank()) {
+                val baseLang = normalizeLocaleBaseLanguage(locale) ?: return false
+                val baseStatus = runCatching { tts.setLanguage(Locale.forLanguageTag(baseLang)) }
+                    .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+                return baseStatus >= TextToSpeech.LANG_AVAILABLE
+            }
+            return false
+        }
     }
 
+    internal data class ApplyTargetOutcome(
+        val success: Boolean,
+        val overriddenDefaultVoice: Boolean,
+        val target: TtsTarget
+    )
+
     companion object {
-        internal fun resolveLocale(
-            languageHint: String?,
-            defaultLocale: Locale = Locale.US
-        ): Locale {
-            val normalized = languageHint
+        private val LANGUAGE_NAME_ALIASES: Map<String, String> = mapOf(
+            "afrikaans" to "af",
+            "arabic" to "ar",
+            "bulgarian" to "bg",
+            "catalan" to "ca",
+            "chinese" to "zh",
+            "croatian" to "hr",
+            "czech" to "cs",
+            "danish" to "da",
+            "dutch" to "nl",
+            "english" to "en",
+            "finnish" to "fi",
+            "french" to "fr",
+            "german" to "de",
+            "greek" to "el",
+            "hebrew" to "he",
+            "hindi" to "hi",
+            "hungarian" to "hu",
+            "indonesian" to "id",
+            "italian" to "it",
+            "japanese" to "ja",
+            "korean" to "ko",
+            "latin" to "la",
+            "mandarin" to "zh",
+            "norwegian" to "no",
+            "polish" to "pl",
+            "portuguese" to "pt",
+            "romanian" to "ro",
+            "russian" to "ru",
+            "serbian" to "sr",
+            "slovak" to "sk",
+            "spanish" to "es",
+            "swedish" to "sv",
+            "thai" to "th",
+            "turkish" to "tr",
+            "ukrainian" to "uk",
+            "vietnamese" to "vi"
+        )
+
+        /**
+         * Extrai e normaliza o idioma base ISO-639-1 (ex.: `"eng"` -> `"en"`, `"deu"` -> `"de"`,
+         * `"por"` -> `"pt"`, `"en-GB"` -> `"en"`, `"English"` -> `"en"`). Retorna `null` quando o
+         * idioma for ausente ou desconhecido (`null`, vazio, `"und"`, `"auto"`).
+         */
+        internal fun normalizeBaseLanguage(languageHint: String?): String? {
+            val cleaned = languageHint
                 ?.trim()
                 ?.replace('_', '-')
                 ?.lowercase(Locale.ROOT)
-                ?.takeIf { it.isNotEmpty() && it != "und" && it != "auto" }
-                ?: return defaultLocale
+                ?.takeIf { it.isNotEmpty() && it != "und" && it != "auto" && it != "unknown" }
+                ?: return null
 
-            return when {
-                normalized == "en-gb" || normalized == "en-uk" || normalized == "uk" -> Locale.UK
-                normalized == "en" || normalized == "en-us" || normalized == "english" -> Locale.US
-                normalized == "pt" || normalized == "pt-br" || normalized == "portuguese" ->
-                    Locale.forLanguageTag("pt-BR")
-                normalized == "pt-pt" -> Locale.forLanguageTag("pt-PT")
-                normalized == "es" || normalized == "spanish" -> Locale.forLanguageTag("es")
-                normalized == "fr" || normalized == "french" -> Locale.FRENCH
-                normalized == "de" || normalized == "german" -> Locale.GERMAN
-                normalized == "it" || normalized == "italian" -> Locale.ITALIAN
-                normalized == "ja" || normalized == "japanese" -> Locale.JAPANESE
-                normalized == "ko" || normalized == "korean" -> Locale.KOREAN
-                normalized == "zh" || normalized == "chinese" -> Locale.SIMPLIFIED_CHINESE
-                else -> {
-                    val parsed = Locale.forLanguageTag(normalized)
-                    if (parsed.language.isNotBlank()) parsed else defaultLocale
+            LANGUAGE_NAME_ALIASES[cleaned]?.let { return it }
+
+            val primarySubtag = cleaned.substringBefore('-').trim()
+            if (primarySubtag.isEmpty() || primarySubtag == "und" || primarySubtag == "auto") {
+                return null
+            }
+
+            LANGUAGE_NAME_ALIASES[primarySubtag]?.let { return it }
+
+            val iso1 = FreeDictLanguageNames.normalizeToIso1(primarySubtag)
+            if (iso1.isBlank() || iso1 == "und") {
+                return null
+            }
+            val parsed = Locale.forLanguageTag(iso1).language.lowercase(Locale.ROOT)
+            return normalizeLegacyIso1(parsed.ifBlank { iso1 }).takeIf { it.isNotBlank() && it != "und" }
+        }
+
+        internal fun normalizeLocaleBaseLanguage(locale: Locale?): String? {
+            val rawLanguage = locale?.language?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
+                ?: return null
+            val normalized = normalizeLegacyIso1(FreeDictLanguageNames.normalizeToIso1(rawLanguage))
+            return normalized.takeIf { it.isNotBlank() && it != "und" }
+        }
+
+        private fun normalizeLegacyIso1(code: String): String = when (code) {
+            "iw" -> "he"
+            "in" -> "id"
+            "ji" -> "yi"
+            else -> code
+        }
+
+        /**
+         * Resolve o alvo de voz/idioma seguindo a ordem de prioridade:
+         * 1. Idioma do dicionário desconhecido/ausente -> preserva/restaura `tts.defaultVoice`.
+         * 2. Voz padrão do TTS já está no mesmo idioma base -> preserva/aplica `tts.defaultVoice`
+         *    (respeitando sotaque regional como `en-GB` e voz escolhida pelo usuário).
+         * 3. Idioma do sistema/app está no mesmo idioma base e disponível no TTS -> usa `systemLocale`.
+         * 4. Outro idioma -> aplica `Locale.forLanguageTag(targetLang)` somente para esta fala.
+         */
+        internal fun resolveTtsTarget(
+            languageHint: String?,
+            defaultVoiceLocale: Locale?,
+            systemLocale: Locale = Locale.getDefault(),
+            isLanguageAvailable: (Locale) -> Boolean = { true }
+        ): TtsTarget {
+            val targetLang = normalizeBaseLanguage(languageHint)
+                ?: return TtsTarget.UseDefaultVoice
+
+            val defaultVoiceLang = normalizeLocaleBaseLanguage(defaultVoiceLocale)
+            if (defaultVoiceLang != null && defaultVoiceLang.equals(targetLang, ignoreCase = true)) {
+                return TtsTarget.UseDefaultVoice
+            }
+
+            val systemLang = normalizeLocaleBaseLanguage(systemLocale)
+            if (systemLang != null &&
+                systemLang.equals(targetLang, ignoreCase = true) &&
+                isLanguageAvailable(systemLocale)
+            ) {
+                return TtsTarget.UseLocale(systemLocale)
+            }
+
+            return TtsTarget.UseLocale(Locale.forLanguageTag(targetLang))
+        }
+
+        internal fun applyResolvedTarget(
+            controller: TtsVoiceController,
+            languageHint: String?,
+            systemLocale: Locale = Locale.getDefault(),
+            wasOverridden: Boolean = false
+        ): ApplyTargetOutcome {
+            val defaultVoiceLocale = controller.getDefaultVoiceLocale()
+            val target = resolveTtsTarget(
+                languageHint = languageHint,
+                defaultVoiceLocale = defaultVoiceLocale,
+                systemLocale = systemLocale,
+                isLanguageAvailable = { locale -> controller.isLanguageAvailable(locale) }
+            )
+
+            return when (target) {
+                TtsTarget.UseDefaultVoice -> {
+                    val restoredVoice = controller.applyDefaultVoice()
+                    if (restoredVoice) {
+                        ApplyTargetOutcome(
+                            success = true,
+                            overriddenDefaultVoice = false,
+                            target = target
+                        )
+                    } else if (wasOverridden) {
+                        // Se o motor não informar defaultVoice e a fala anterior trocou o idioma,
+                        // restaura o locale do sistema para não ficar preso no idioma estrangeiro.
+                        val restoredSystem = controller.isLanguageAvailable(systemLocale) &&
+                            controller.applyLocale(systemLocale)
+                        ApplyTargetOutcome(
+                            success = true,
+                            overriddenDefaultVoice = !restoredSystem,
+                            target = target
+                        )
+                    } else {
+                        // Idioma ausente/desconhecido sem defaultVoice exposto: mantém o motor intacto.
+                        ApplyTargetOutcome(
+                            success = true,
+                            overriddenDefaultVoice = false,
+                            target = target
+                        )
+                    }
+                }
+
+                is TtsTarget.UseLocale -> {
+                    val applied = controller.applyLocale(target.locale)
+                    ApplyTargetOutcome(
+                        success = applied,
+                        overriddenDefaultVoice = applied || wasOverridden,
+                        target = target
+                    )
                 }
             }
         }

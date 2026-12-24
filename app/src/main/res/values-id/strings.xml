@@ -153,4 +153,18 @@
     <string name="catalog_partial_source_warning">Tidak dapat menjangkau %1$s saat ini; menampilkan sumber yang tersedia.</string>
     <string name="catalog_size_mb_format">%1$s MB</string>
     <string name="catalog_entry_count_only_format">%1$,d entri</string>
+
+    <!-- Auto-lookup on copy (GitHub flavor) -->
+    <string name="menu_auto_lookup_on_copy">Cari otomatis saat salin</string>
+    <string name="copy_auto_lookup_dialog_title">Cari otomatis saat salin</string>
+    <string name="copy_auto_lookup_dialog_message" formatted="false">100% offline: ABdict hanya mendeteksi tindakan salin untuk membuka pop-up secara otomatis bagi kata atau frasa singkat. Aktifkan dua izin Android di bawah ini:</string>
+    <string name="copy_auto_lookup_perm_overlay_title">Tampilkan di atas aplikasi lain</string>
+    <string name="copy_auto_lookup_perm_accessibility_title">Layanan aksesibilitas</string>
+    <string name="copy_auto_lookup_perm_granted">Aktif</string>
+    <string name="copy_auto_lookup_perm_missing">Diperlukan</string>
+    <string name="copy_auto_lookup_open_overlay_settings">Setelan overlay</string>
+    <string name="copy_auto_lookup_open_accessibility_settings">Setelan aksesibilitas</string>
+    <string name="copy_auto_lookup_dialog_done">Selesai</string>
+    <string name="copy_auto_lookup_service_label">ABdict Cari Otomatis Saat Salin</string>
+    <string name="copy_auto_lookup_service_description" formatted="false">100% offline. Mendeteksi saat Anda menyalin kata di aplikasi lain dan membuka kamus pop-up ABdict secara otomatis.</string>
 </resources>

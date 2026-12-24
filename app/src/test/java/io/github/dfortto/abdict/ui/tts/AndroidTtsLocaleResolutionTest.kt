@@ -3,26 +3,230 @@ package io.github.dfortto.abdict.ui.tts
 
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AndroidTtsLocaleResolutionTest {
 
-    @Test
-    fun resolvesEnglishHintsToUsOrUkLocale() {
-        assertEquals(Locale.US, AndroidTtsManager.resolveLocale("en"))
-        assertEquals(Locale.US, AndroidTtsManager.resolveLocale("en-US"))
-        assertEquals(Locale.US, AndroidTtsManager.resolveLocale("English"))
-        assertEquals(Locale.UK, AndroidTtsManager.resolveLocale("en-GB"))
-        assertEquals(Locale.UK, AndroidTtsManager.resolveLocale("en_UK"))
+    private class FakeTtsVoiceController(
+        private val defaultVoiceLocale: Locale?,
+        private val supportedLanguages: Set<String> = setOf("en", "de", "es", "pt", "fr")
+    ) : TtsVoiceController {
+        var activeLocale: Locale? = defaultVoiceLocale
+        var usedDefaultVoice: Boolean = defaultVoiceLocale != null
+        val appliedEvents = mutableListOf<String>()
+
+        override fun getDefaultVoiceLocale(): Locale? = defaultVoiceLocale
+
+        override fun applyDefaultVoice(): Boolean {
+            if (defaultVoiceLocale == null) return false
+            activeLocale = defaultVoiceLocale
+            usedDefaultVoice = true
+            appliedEvents.add("defaultVoice:${defaultVoiceLocale.toLanguageTag()}")
+            return true
+        }
+
+        override fun isLanguageAvailable(locale: Locale): Boolean {
+            return locale.language.lowercase(Locale.ROOT) in supportedLanguages
+        }
+
+        override fun applyLocale(locale: Locale): Boolean {
+            if (!isLanguageAvailable(locale)) return false
+            activeLocale = locale
+            usedDefaultVoice = false
+            appliedEvents.add("locale:${locale.toLanguageTag()}")
+            return true
+        }
     }
 
     @Test
-    fun resolvesOtherLanguagesAndFallbacksSafely() {
-        assertEquals(Locale.forLanguageTag("pt-BR"), AndroidTtsManager.resolveLocale("pt"))
-        assertEquals(Locale.forLanguageTag("pt-BR"), AndroidTtsManager.resolveLocale("pt_BR"))
-        assertEquals(Locale.FRENCH, AndroidTtsManager.resolveLocale("fr"))
-        assertEquals(Locale.US, AndroidTtsManager.resolveLocale(null))
-        assertEquals(Locale.US, AndroidTtsManager.resolveLocale("   "))
-        assertEquals(Locale.US, AndroidTtsManager.resolveLocale("und"))
+    fun normalizesIso639TwoAndThreeLetterCodesAndUnknownHints() {
+        assertEquals("en", AndroidTtsManager.normalizeBaseLanguage("en"))
+        assertEquals("en", AndroidTtsManager.normalizeBaseLanguage("eng"))
+        assertEquals("en", AndroidTtsManager.normalizeBaseLanguage("en-GB"))
+        assertEquals("en", AndroidTtsManager.normalizeBaseLanguage("English"))
+        assertEquals("pt", AndroidTtsManager.normalizeBaseLanguage("por"))
+        assertEquals("pt", AndroidTtsManager.normalizeBaseLanguage("pt_BR"))
+        assertEquals("es", AndroidTtsManager.normalizeBaseLanguage("spa"))
+        assertEquals("fr", AndroidTtsManager.normalizeBaseLanguage("fra"))
+        assertEquals("fr", AndroidTtsManager.normalizeBaseLanguage("fre"))
+        assertEquals("de", AndroidTtsManager.normalizeBaseLanguage("deu"))
+        assertEquals("de", AndroidTtsManager.normalizeBaseLanguage("ger"))
+        assertNull(AndroidTtsManager.normalizeBaseLanguage(null))
+        assertNull(AndroidTtsManager.normalizeBaseLanguage("   "))
+        assertNull(AndroidTtsManager.normalizeBaseLanguage("und"))
+        assertNull(AndroidTtsManager.normalizeBaseLanguage("auto"))
+    }
+
+    @Test
+    fun englishDictionaryWithUkDefaultVoicePreservesUkVoiceNeverUs() {
+        val enGb = Locale.UK
+        assertEquals(
+            TtsTarget.UseDefaultVoice,
+            AndroidTtsManager.resolveTtsTarget(
+                languageHint = "en",
+                defaultVoiceLocale = enGb,
+                systemLocale = enGb
+            )
+        )
+        assertEquals(
+            TtsTarget.UseDefaultVoice,
+            AndroidTtsManager.resolveTtsTarget(
+                languageHint = "eng",
+                defaultVoiceLocale = enGb,
+                systemLocale = enGb
+            )
+        )
+
+        val controller = FakeTtsVoiceController(defaultVoiceLocale = enGb)
+        val outcome = AndroidTtsManager.applyResolvedTarget(
+            controller = controller,
+            languageHint = "eng",
+            systemLocale = enGb
+        )
+        assertTrue(outcome.success)
+        assertTrue(controller.usedDefaultVoice)
+        assertEquals(Locale.UK, controller.activeLocale)
+        assertFalse(controller.activeLocale == Locale.US)
+    }
+
+    @Test
+    fun englishDictionaryWithNullDefaultVoiceAndUkSystemSelectsUkLocale() {
+        val enGb = Locale.UK
+        val targetEn = AndroidTtsManager.resolveTtsTarget(
+            languageHint = "en",
+            defaultVoiceLocale = null,
+            systemLocale = enGb,
+            isLanguageAvailable = { true }
+        )
+        val targetEng = AndroidTtsManager.resolveTtsTarget(
+            languageHint = "eng",
+            defaultVoiceLocale = null,
+            systemLocale = enGb,
+            isLanguageAvailable = { true }
+        )
+
+        assertEquals(TtsTarget.UseLocale(enGb), targetEn)
+        assertEquals(TtsTarget.UseLocale(enGb), targetEng)
+
+        val controller = FakeTtsVoiceController(defaultVoiceLocale = null)
+        val outcome = AndroidTtsManager.applyResolvedTarget(
+            controller = controller,
+            languageHint = "en",
+            systemLocale = enGb
+        )
+        assertTrue(outcome.success)
+        assertEquals(Locale.UK, controller.activeLocale)
+    }
+
+    @Test
+    fun germanDictionaryWithUkSystemSelectsGermanLocale() {
+        val enGb = Locale.UK
+        val expectedGerman = Locale.forLanguageTag("de")
+
+        assertEquals(
+            TtsTarget.UseLocale(expectedGerman),
+            AndroidTtsManager.resolveTtsTarget(
+                languageHint = "de",
+                defaultVoiceLocale = enGb,
+                systemLocale = enGb
+            )
+        )
+        assertEquals(
+            TtsTarget.UseLocale(expectedGerman),
+            AndroidTtsManager.resolveTtsTarget(
+                languageHint = "deu",
+                defaultVoiceLocale = enGb,
+                systemLocale = enGb
+            )
+        )
+    }
+
+    @Test
+    fun returningToEnglishAfterGermanRestoresUserUkVoice() {
+        val enGb = Locale.UK
+        val controller = FakeTtsVoiceController(defaultVoiceLocale = enGb)
+
+        // 1. Fala em alemão (muda temporariamente para 'de')
+        val germanOutcome = AndroidTtsManager.applyResolvedTarget(
+            controller = controller,
+            languageHint = "deu",
+            systemLocale = enGb,
+            wasOverridden = false
+        )
+        assertTrue(germanOutcome.success)
+        assertTrue(germanOutcome.overriddenDefaultVoice)
+        assertEquals("de", controller.activeLocale?.language)
+        assertFalse(controller.usedDefaultVoice)
+
+        // 2. Retorna para dicionário de inglês -> restaura exatamente tts.defaultVoice (en-GB)
+        val englishOutcome = AndroidTtsManager.applyResolvedTarget(
+            controller = controller,
+            languageHint = "eng",
+            systemLocale = enGb,
+            wasOverridden = germanOutcome.overriddenDefaultVoice
+        )
+        assertTrue(englishOutcome.success)
+        assertFalse(englishOutcome.overriddenDefaultVoice)
+        assertTrue(controller.usedDefaultVoice)
+        assertEquals(Locale.UK, controller.activeLocale)
+        assertEquals(listOf("locale:de", "defaultVoice:en-GB"), controller.appliedEvents)
+    }
+
+    @Test
+    fun returningToEnglishAfterGermanWithoutDefaultVoiceRestoresSystemUkLocale() {
+        val enGb = Locale.UK
+        val controller = FakeTtsVoiceController(defaultVoiceLocale = null)
+
+        val germanOutcome = AndroidTtsManager.applyResolvedTarget(
+            controller = controller,
+            languageHint = "de",
+            systemLocale = enGb,
+            wasOverridden = false
+        )
+        assertTrue(germanOutcome.success)
+        assertEquals("de", controller.activeLocale?.language)
+
+        val englishOutcome = AndroidTtsManager.applyResolvedTarget(
+            controller = controller,
+            languageHint = "en",
+            systemLocale = enGb,
+            wasOverridden = germanOutcome.overriddenDefaultVoice
+        )
+        assertTrue(englishOutcome.success)
+        assertEquals(Locale.UK, controller.activeLocale)
+    }
+
+    @Test
+    fun unknownLanguageHintRestoresDefaultVoiceWithoutOverridingToUs() {
+        val enGb = Locale.UK
+        assertEquals(
+            TtsTarget.UseDefaultVoice,
+            AndroidTtsManager.resolveTtsTarget(
+                languageHint = null,
+                defaultVoiceLocale = enGb,
+                systemLocale = enGb
+            )
+        )
+
+        val controller = FakeTtsVoiceController(defaultVoiceLocale = enGb)
+        val germanOutcome = AndroidTtsManager.applyResolvedTarget(
+            controller = controller,
+            languageHint = "de",
+            systemLocale = enGb
+        )
+        assertEquals("de", controller.activeLocale?.language)
+
+        val unknownOutcome = AndroidTtsManager.applyResolvedTarget(
+            controller = controller,
+            languageHint = null,
+            systemLocale = enGb,
+            wasOverridden = germanOutcome.overriddenDefaultVoice
+        )
+        assertTrue(unknownOutcome.success)
+        assertTrue(controller.usedDefaultVoice)
+        assertEquals(Locale.UK, controller.activeLocale)
     }
 }

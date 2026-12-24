@@ -153,4 +153,18 @@
     <string name="catalog_partial_source_warning">Impossible de joindre %1$s pour le moment ; sources disponibles affichées.</string>
     <string name="catalog_size_mb_format">%1$s Mo</string>
     <string name="catalog_entry_count_only_format">%1$,d entrées</string>
+
+    <!-- Auto-lookup on copy (GitHub flavor) -->
+    <string name="menu_auto_lookup_on_copy">Recherche auto à la copie</string>
+    <string name="copy_auto_lookup_dialog_title">Recherche auto à la copie</string>
+    <string name="copy_auto_lookup_dialog_message" formatted="false">100% hors ligne : ABdict détecte uniquement les actions de copie pour ouvrir la fenêtre contextuelle sur des mots ou expressions courts. Activez les deux autorisations Android ci-dessous :</string>
+    <string name="copy_auto_lookup_perm_overlay_title">Superposition aux autres applis</string>
+    <string name="copy_auto_lookup_perm_accessibility_title">Service d’accessibilité</string>
+    <string name="copy_auto_lookup_perm_granted">Activé</string>
+    <string name="copy_auto_lookup_perm_missing">Requis</string>
+    <string name="copy_auto_lookup_open_overlay_settings">Paramètres de superposition</string>
+    <string name="copy_auto_lookup_open_accessibility_settings">Paramètres d’accessibilité</string>
+    <string name="copy_auto_lookup_dialog_done">Terminer</string>
+    <string name="copy_auto_lookup_service_label">ABdict — Recherche à la copie</string>
+    <string name="copy_auto_lookup_service_description" formatted="false">100% hors ligne. Détecte la copie d’un mot dans une autre application et ouvre automatiquement le dictionnaire contextuel ABdict.</string>
 </resources>

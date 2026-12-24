@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import io.github.dfortto.abdict.R
 import io.github.dfortto.abdict.data.local.entity.DictionaryEntity
+import io.github.dfortto.abdict.feature.copy.CopyAutoLookupFeatureProvider
 import kotlinx.coroutines.delay
 
 /**
@@ -229,6 +230,7 @@ fun AbdictFeedbackDialog(
 
                     OutlinedButton(
                         onClick = {
+                            CopyAutoLookupFeatureProvider.get().markInternalCopy(deviceInfoBlock)
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             clipboard.setPrimaryClip(
                                 ClipData.newPlainText(

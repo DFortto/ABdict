@@ -1,6 +1,7 @@
 // Copyright (c) 2026 DFortto. Licensed under GNU GPLv3.
 package io.github.dfortto.abdict.ui
 
+import androidx.lifecycle.viewModelScope
 import io.github.dfortto.abdict.data.local.dao.DictionaryDao
 import io.github.dfortto.abdict.data.local.dao.SavedWordDao
 import io.github.dfortto.abdict.data.local.entity.DictionaryEntity
@@ -13,6 +14,7 @@ import io.github.dfortto.abdict.ui.popup.nextSearchBarVisibilityOnClearClick
 import io.github.dfortto.abdict.ui.popup.nextSearchBarVisibilityOnSearchTabClick
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -29,6 +31,7 @@ import org.junit.Test
 class PopupSearchBarStateTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
+    private val createdViewModels = mutableListOf<DictionaryViewModel>()
 
     @Before
     fun setUp() {
@@ -37,7 +40,14 @@ class PopupSearchBarStateTest {
 
     @After
     fun tearDown() {
+        createdViewModels.forEach { it.viewModelScope.cancel() }
+        createdViewModels.clear()
         Dispatchers.resetMain()
+    }
+
+    private fun createViewModel(): DictionaryViewModel {
+        return DictionaryViewModel(repository = createStubRepository(), uiPrefs = null)
+            .also(createdViewModels::add)
     }
 
     @Test
@@ -120,7 +130,7 @@ class PopupSearchBarStateTest {
 
     @Test
     fun `handleLaunchIntent always increments collapseSearchBarToken on process text and normal launch`() {
-        val vm = DictionaryViewModel(repository = createStubRepository(), uiPrefs = null)
+        val vm = createViewModel()
         assertEquals(0L, vm.collapseSearchBarToken.value)
 
         // 1. Abertura via ACTION_PROCESS_TEXT (leitor de e-book / navegador)
@@ -139,7 +149,33 @@ class PopupSearchBarStateTest {
             isProcessTextIntent = false
         )
         assertEquals(2L, vm.collapseSearchBarToken.value)
+        assertEquals(0L, vm.expandSearchBarToken.value)
         assertEquals("", vm.searchQuery.value)
+    }
+
+    @Test
+    fun `handleSharedTextIntent collapses search bar on valid word and expands on empty or url only`() {
+        val vm = createViewModel()
+
+        // 1. Compartilhamento com palavra válida -> busca imediata com barra recolhida e sem onboarding
+        vm.handleSharedTextIntent("resilience")
+        assertEquals("resilience", vm.searchQuery.value)
+        assertEquals(1L, vm.collapseSearchBarToken.value)
+        assertEquals(0L, vm.expandSearchBarToken.value)
+        assertFalse(vm.shouldShowOnboarding.value)
+        assertTrue(vm.isReadOnlySelection.value)
+
+        // 2. Compartilhamento vazio ou somente URL -> limpa query e expande barra de pesquisa
+        vm.handleSharedTextIntent(null)
+        assertEquals("", vm.searchQuery.value)
+        assertEquals(1L, vm.expandSearchBarToken.value)
+        assertFalse(vm.shouldShowOnboarding.value)
+
+        // 3. Novo compartilhamento com termo válido (onNewIntent) -> recolhe barra novamente
+        vm.handleSharedTextIntent("arrangement")
+        assertEquals("arrangement", vm.searchQuery.value)
+        assertEquals(2L, vm.collapseSearchBarToken.value)
+        assertEquals(0L, vm.expandSearchBarToken.value)
     }
 
     private fun createStubRepository(): DictionaryRepository = DictionaryRepository(

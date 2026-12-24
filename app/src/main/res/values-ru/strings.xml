@@ -153,4 +153,18 @@
     <string name="catalog_partial_source_warning">Не удалось подключиться к %1$s; показаны доступные источники.</string>
     <string name="catalog_size_mb_format">%1$s МБ</string>
     <string name="catalog_entry_count_only_format">%1$,d записей</string>
+
+    <!-- Auto-lookup on copy (GitHub flavor) -->
+    <string name="menu_auto_lookup_on_copy">Поиск при копировании</string>
+    <string name="copy_auto_lookup_dialog_title">Поиск при копировании</string>
+    <string name="copy_auto_lookup_dialog_message" formatted="false">100% офлайн: ABdict отслеживает только копирование, чтобы автоматически открывать всплывающее окно для коротких слов и фраз. Включите два разрешения Android ниже:</string>
+    <string name="copy_auto_lookup_perm_overlay_title">Поверх других приложений</string>
+    <string name="copy_auto_lookup_perm_accessibility_title">Служба специальных возможностей</string>
+    <string name="copy_auto_lookup_perm_granted">Включено</string>
+    <string name="copy_auto_lookup_perm_missing">Требуется</string>
+    <string name="copy_auto_lookup_open_overlay_settings">Настройки наложения</string>
+    <string name="copy_auto_lookup_open_accessibility_settings">Спец. возможности</string>
+    <string name="copy_auto_lookup_dialog_done">Готово</string>
+    <string name="copy_auto_lookup_service_label">ABdict — Поиск при копировании</string>
+    <string name="copy_auto_lookup_service_description" formatted="false">100% офлайн. Определяет копирование слова в другом приложении и автоматически открывает всплывающий словарь ABdict.</string>
 </resources>

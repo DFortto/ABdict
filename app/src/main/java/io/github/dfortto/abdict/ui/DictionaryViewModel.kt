@@ -141,6 +141,11 @@ class DictionaryViewModel(
     private val _collapseSearchBarToken = MutableStateFlow(0L)
     val collapseSearchBarToken: StateFlow<Long> = _collapseSearchBarToken.asStateFlow()
 
+    // Incrementado quando um Intent.ACTION_SEND chega sem termo válido (vazio ou apenas URL)
+    // para abrir o pop-up já com a barra de pesquisa pronta para digitação.
+    private val _expandSearchBarToken = MutableStateFlow(0L)
+    val expandSearchBarToken: StateFlow<Long> = _expandSearchBarToken.asStateFlow()
+
     private val _importStatus = MutableStateFlow(ImportUiStatus())
     val importStatus: StateFlow<ImportUiStatus> = _importStatus.asStateFlow()
 
@@ -409,6 +414,7 @@ class DictionaryViewModel(
         isProcessTextIntent: Boolean = selectedProcessText != null
     ) {
         _activeSection.value = PopupSection.SEARCH
+        _expandSearchBarToken.value = 0L
         _collapseSearchBarToken.value += 1L
         val cleaned = selectedProcessText?.trim().orEmpty()
         if (isProcessTextIntent) {
@@ -424,10 +430,41 @@ class DictionaryViewModel(
         }
     }
 
+    /**
+     * Trata texto compartilhado via [android.content.Intent.ACTION_SEND]:
+     * - Com termo limpo válido: busca imediatamente e mantém a barra de busca recolhida.
+     * - Sem termo válido (vazio ou somente URL): abre a barra de pesquisa pronta para digitação.
+     */
+    fun handleSharedTextIntent(sanitizedSharedText: String?) {
+        _activeSection.value = PopupSection.SEARCH
+        // Nunca bloqueia Compartilhar -> ABdict com o onboarding inicial.
+        _shouldShowOnboarding.value = false
+        _isReadOnlySelection.value = true
+
+        val cleaned = sanitizedSharedText?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleaned != null) {
+            _expandSearchBarToken.value = 0L
+            _collapseSearchBarToken.value += 1L
+            _searchRequest.value = SearchRequest(query = cleaned, immediate = true)
+        } else {
+            _expandSearchBarToken.value += 1L
+            _searchRequest.value = SearchRequest(query = "", immediate = true)
+        }
+    }
+
+    fun prepareForAutoLookup() {
+        _activeSection.value = PopupSection.SEARCH
+        _shouldShowOnboarding.value = false
+        _isReadOnlySelection.value = true
+        _expandSearchBarToken.value = 0L
+        _collapseSearchBarToken.value += 1L
+    }
+
     fun completeOnboarding() {
         _hasCompletedOnboarding.value = true
         _shouldShowOnboarding.value = false
         uiPrefs?.edit()?.putBoolean(PREF_HAS_COMPLETED_ONBOARDING, true)?.apply()
+        _expandSearchBarToken.value = 0L
         _collapseSearchBarToken.value += 1L
     }
 

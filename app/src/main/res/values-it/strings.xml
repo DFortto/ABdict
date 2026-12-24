@@ -153,4 +153,18 @@
     <string name="catalog_partial_source_warning">Impossibile raggiungere %1$s ora; visualizzazione delle fonti disponibili.</string>
     <string name="catalog_size_mb_format">%1$s MB</string>
     <string name="catalog_entry_count_only_format">%1$,d voci</string>
+
+    <!-- Auto-lookup on copy (GitHub flavor) -->
+    <string name="menu_auto_lookup_on_copy">Cerca quando copi</string>
+    <string name="copy_auto_lookup_dialog_title">Cerca quando copi</string>
+    <string name="copy_auto_lookup_dialog_message" formatted="false">100% offline: ABdict rileva solo le azioni di copia per aprire automaticamente il pop-up per parole o brevi espressioni. Attiva le due autorizzazioni Android qui sotto:</string>
+    <string name="copy_auto_lookup_perm_overlay_title">Mostra sopra altre app</string>
+    <string name="copy_auto_lookup_perm_accessibility_title">Servizio di accessibilità</string>
+    <string name="copy_auto_lookup_perm_granted">Attivo</string>
+    <string name="copy_auto_lookup_perm_missing">Richiesto</string>
+    <string name="copy_auto_lookup_open_overlay_settings">Impostazioni sovrapposizione</string>
+    <string name="copy_auto_lookup_open_accessibility_settings">Impostazioni accessibilità</string>
+    <string name="copy_auto_lookup_dialog_done">Fine</string>
+    <string name="copy_auto_lookup_service_label">ABdict — Cerca alla copia</string>
+    <string name="copy_auto_lookup_service_description" formatted="false">100% offline. Rileva quando copi una parola in un’altra app e apre automaticamente il dizionario pop-up ABdict.</string>
 </resources>

@@ -26,8 +26,8 @@ android {
         applicationId = "io.github.dfortto.abdict"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.0.7"
+        versionCode = 9
+        versionName = "1.0.8"
 
         val supportEmail = keystoreProperties.getProperty("supportEmail", "")
             .trim()
@@ -47,6 +47,20 @@ android {
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
             }
+        }
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("boolean", "HAS_COPY_AUTO_LOOKUP", "false")
+        }
+        create("github") {
+            dimension = "distribution"
+            applicationIdSuffix = ".direct"
+            versionNameSuffix = "-github"
+            buildConfigField("boolean", "HAS_COPY_AUTO_LOOKUP", "true")
         }
     }
 

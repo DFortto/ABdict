@@ -153,4 +153,18 @@
     <string name="catalog_partial_source_warning">暂时无法连接 %1$s，已显示其他可用来源。</string>
     <string name="catalog_size_mb_format">%1$s MB</string>
     <string name="catalog_entry_count_only_format">%1$,d 词条</string>
+
+    <!-- Auto-lookup on copy (GitHub flavor) -->
+    <string name="menu_auto_lookup_on_copy">复制时自动查词</string>
+    <string name="copy_auto_lookup_dialog_title">复制时自动查词</string>
+    <string name="copy_auto_lookup_dialog_message" formatted="false">100% 离线：ABdict 仅检测复制操作，以便在复制简短词语或短语时自动打开弹窗。请开启以下两项 Android 权限：</string>
+    <string name="copy_auto_lookup_perm_overlay_title">显示在其他应用上层</string>
+    <string name="copy_auto_lookup_perm_accessibility_title">无障碍服务</string>
+    <string name="copy_auto_lookup_perm_granted">已开启</string>
+    <string name="copy_auto_lookup_perm_missing">必需</string>
+    <string name="copy_auto_lookup_open_overlay_settings">悬浮窗设置</string>
+    <string name="copy_auto_lookup_open_accessibility_settings">无障碍设置</string>
+    <string name="copy_auto_lookup_dialog_done">完成</string>
+    <string name="copy_auto_lookup_service_label">ABdict 复制自动查词</string>
+    <string name="copy_auto_lookup_service_description" formatted="false">100% 离线。在检测到您在其他应用中复制词语时，自动打开 ABdict 弹窗词典。</string>
 </resources>

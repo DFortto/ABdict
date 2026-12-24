@@ -153,4 +153,18 @@
     <string name="catalog_partial_source_warning">अभी %1$s से कनेक्ट नहीं हो सका; उपलब्ध स्रोत दिखाए जा रहे हैं।</string>
     <string name="catalog_size_mb_format">%1$s MB</string>
     <string name="catalog_entry_count_only_format">%1$,d प्रविष्टियाँ</string>
+
+    <!-- Auto-lookup on copy (GitHub flavor) -->
+    <string name="menu_auto_lookup_on_copy">कॉपी करने पर स्वतः खोजें</string>
+    <string name="copy_auto_lookup_dialog_title">कॉपी करने पर स्वतः खोजें</string>
+    <string name="copy_auto_lookup_dialog_message" formatted="false">100% ऑफ़लाइन: ABdict केवल छोटे शब्दों या वाक्यांशों के लिए पॉप-अप अपने आप खोलने हेतु कॉपी क्रिया का पता लगाता है। नीचे दी गई दो Android अनुमतियाँ चालू करें:</string>
+    <string name="copy_auto_lookup_perm_overlay_title">अन्य ऐप्स के ऊपर दिखाएं</string>
+    <string name="copy_auto_lookup_perm_accessibility_title">एक्सेसिबिलिटी सेवा</string>
+    <string name="copy_auto_lookup_perm_granted">चालू</string>
+    <string name="copy_auto_lookup_perm_missing">आवश्यक</string>
+    <string name="copy_auto_lookup_open_overlay_settings">ओवरले सेटिंग्स</string>
+    <string name="copy_auto_lookup_open_accessibility_settings">एक्सेसिबिलिटी सेटिंग्स</string>
+    <string name="copy_auto_lookup_dialog_done">हो गया</string>
+    <string name="copy_auto_lookup_service_label">ABdict कॉपी पर स्वतः खोज</string>
+    <string name="copy_auto_lookup_service_description" formatted="false">100% ऑफ़लाइन। किसी अन्य ऐप में शब्द कॉपी करने पर ABdict पॉप-अप शब्दकोश अपने आप खोलता है।</string>
 </resources>

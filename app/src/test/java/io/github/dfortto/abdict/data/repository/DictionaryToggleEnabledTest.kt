@@ -130,7 +130,9 @@ class DictionaryToggleEnabledTest {
 
         // Chip selecionado deve resetar para null ("All") e o dicionário B deve ficar isEnabled = false
         assertNull(viewModel.selectedDictionaryId.value)
-        val allDicts = repository.observeDictionaries().first()
+        val allDicts = repository.observeDictionaries().first { list ->
+            list.firstOrNull { it.id == dictBId }?.isEnabled == false
+        }
         assertTrue(allDicts.first { it.id == dictAId }.isEnabled)
         assertFalse(allDicts.first { it.id == dictBId }.isEnabled)
 

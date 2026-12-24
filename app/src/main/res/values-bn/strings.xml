@@ -153,4 +153,18 @@
     <string name="catalog_partial_source_warning">এই মুহূর্তে %1$s-এ পৌঁছানো যায়নি; উপলব্ধ উৎসগুলো দেখানো হচ্ছে।</string>
     <string name="catalog_size_mb_format">%1$s MB</string>
     <string name="catalog_entry_count_only_format">%1$,d ভুক্তি</string>
+
+    <!-- Auto-lookup on copy (GitHub flavor) -->
+    <string name="menu_auto_lookup_on_copy">কপি করলে স্বয়ংক্রিয় অনুসন্ধান</string>
+    <string name="copy_auto_lookup_dialog_title">কপি করলে স্বয়ংক্রিয় অনুসন্ধান</string>
+    <string name="copy_auto_lookup_dialog_message" formatted="false">100% অফলাইন: ছোট শব্দ বা বাক্যাংশের জন্য পপ-আপ স্বয়ংক্রিয়ভাবে খুলতে ABdict কেবল কপি করার কাজ শনাক্ত করে। নিচের দুটি Android অনুমতি চালু করুন:</string>
+    <string name="copy_auto_lookup_perm_overlay_title">অন্যান্য অ্যাপের উপরে দেখান</string>
+    <string name="copy_auto_lookup_perm_accessibility_title">অ্যাক্সেসিবিলিটি পরিষেবা</string>
+    <string name="copy_auto_lookup_perm_granted">চালু</string>
+    <string name="copy_auto_lookup_perm_missing">প্রয়োজনীয়</string>
+    <string name="copy_auto_lookup_open_overlay_settings">ওভারলে সেটিংস</string>
+    <string name="copy_auto_lookup_open_accessibility_settings">অ্যাক্সেসিবিলিটি সেটিংস</string>
+    <string name="copy_auto_lookup_dialog_done">সম্পন্ন</string>
+    <string name="copy_auto_lookup_service_label">ABdict কপিতে স্বয়ংক্রিয় অনুসন্ধান</string>
+    <string name="copy_auto_lookup_service_description" formatted="false">100% অফলাইন। অন্য অ্যাপে কোনো শব্দ কপি করলে স্বয়ংক্রিয়ভাবে ABdict পপ-আপ অভিধান খোলে।</string>
 </resources>

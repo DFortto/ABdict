@@ -153,4 +153,18 @@
     <string name="catalog_partial_source_warning">%1$s に接続できませんでした。利用可能なソースを表示しています。</string>
     <string name="catalog_size_mb_format">%1$s MB</string>
     <string name="catalog_entry_count_only_format">%1$,d 項目</string>
+
+    <!-- Auto-lookup on copy (GitHub flavor) -->
+    <string name="menu_auto_lookup_on_copy">コピー時に自動検索</string>
+    <string name="copy_auto_lookup_dialog_title">コピー時に自動検索</string>
+    <string name="copy_auto_lookup_dialog_message" formatted="false">100% オフライン：ABdict は短い単語やフレーズのコピー操作のみを検出し、ポップアップを自動で開きます。下の2つの Android 権限を有効にしてください：</string>
+    <string name="copy_auto_lookup_perm_overlay_title">他のアプリの上に重ねて表示</string>
+    <string name="copy_auto_lookup_perm_accessibility_title">ユーザー補助サービス</string>
+    <string name="copy_auto_lookup_perm_granted">有効</string>
+    <string name="copy_auto_lookup_perm_missing">必須</string>
+    <string name="copy_auto_lookup_open_overlay_settings">重ねて表示の設定</string>
+    <string name="copy_auto_lookup_open_accessibility_settings">ユーザー補助の設定</string>
+    <string name="copy_auto_lookup_dialog_done">完了</string>
+    <string name="copy_auto_lookup_service_label">ABdict コピー時自動検索</string>
+    <string name="copy_auto_lookup_service_description" formatted="false">100% オフライン。他のアプリで単語をコピーしたときに ABdict ポップアップ辞書を自動で開きます。</string>
 </resources>

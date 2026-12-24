@@ -78,6 +78,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -204,6 +205,7 @@ fun PopupTranslateOverlay(
     isDesktopOrFreeform: Boolean = false,
     isEmbeddedInCallerTask: Boolean = false,
     collapseSearchBarToken: Long = 0L,
+    expandSearchBarToken: Long = 0L,
     initialSearchBarVisible: Boolean = false,
     importStatus: ImportUiStatus,
     catalogState: DictionaryCatalogUiState = DictionaryCatalogUiState(),
@@ -230,6 +232,9 @@ fun PopupTranslateOverlay(
     onCopyEntry: (DictionarySearchResult) -> Unit,
     onPronounceEntry: (word: String, languageHint: String?) -> Unit = { _, _ -> },
     onReplaceSelectedText: (String) -> Unit,
+    isCopyAutoLookupSupported: Boolean = false,
+    isCopyAutoLookupEnabled: Boolean = false,
+    onToggleCopyAutoLookup: (Boolean) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -264,10 +269,17 @@ fun PopupTranslateOverlay(
     }
 
     LaunchedEffect(collapseSearchBarToken) {
-        if (collapseSearchBarToken > 0L) {
+        if (collapseSearchBarToken > 0L && expandSearchBarToken == 0L) {
             isSearchBarVisible = false
             keyboardController?.hide()
             focusManager.clearFocus()
+        }
+    }
+
+    LaunchedEffect(expandSearchBarToken) {
+        if (expandSearchBarToken > 0L) {
+            isSearchBarVisible = true
+            userFocusRequestToken += 1L
         }
     }
 
@@ -359,6 +371,9 @@ fun PopupTranslateOverlay(
                 dynamicColorEnabled = dynamicColorEnabled,
                 cardOpacity = cardOpacity,
                 isWindowBlurSupported = isWindowBlurSupported,
+                isCopyAutoLookupSupported = isCopyAutoLookupSupported,
+                isCopyAutoLookupEnabled = isCopyAutoLookupEnabled,
+                onToggleCopyAutoLookup = onToggleCopyAutoLookup,
                 onOpenSavedWords = {
                     isSearchBarVisible = false
                     keyboardController?.hide()
@@ -773,6 +788,9 @@ private fun PopupTopBar(
     dynamicColorEnabled: Boolean,
     cardOpacity: Float,
     isWindowBlurSupported: Boolean,
+    isCopyAutoLookupSupported: Boolean,
+    isCopyAutoLookupEnabled: Boolean,
+    onToggleCopyAutoLookup: (Boolean) -> Unit,
     onOpenSavedWords: () -> Unit,
     onOpenDictionaries: () -> Unit,
     onToggleDynamicColor: () -> Unit,
@@ -881,6 +899,36 @@ private fun PopupTopBar(
                             onToggleDynamicColor()
                         }
                     )
+
+                    if (isCopyAutoLookupSupported) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.menu_auto_lookup_on_copy)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.ContentCopy,
+                                    contentDescription = null,
+                                    tint = if (isCopyAutoLookupEnabled) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                            },
+                            trailingIcon = {
+                                Switch(
+                                    checked = isCopyAutoLookupEnabled,
+                                    onCheckedChange = { checked ->
+                                        menuExpanded = false
+                                        onToggleCopyAutoLookup(checked)
+                                    }
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onToggleCopyAutoLookup(!isCopyAutoLookupEnabled)
+                            }
+                        )
+                    }
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 

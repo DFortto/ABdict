@@ -24,7 +24,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.dfortto.abdict.R
 import io.github.dfortto.abdict.data.local.model.DictionarySearchResult
+import io.github.dfortto.abdict.feature.copy.CopyAutoLookupFeature
+import io.github.dfortto.abdict.feature.copy.CopyAutoLookupFeatureProvider
 import io.github.dfortto.abdict.ui.onboarding.OnboardingScreen
+import io.github.dfortto.abdict.ui.popup.CopyAutoLookupPermissionDialog
 import io.github.dfortto.abdict.ui.popup.PopupTranslateOverlay
 import io.github.dfortto.abdict.ui.theme.DictExpressiveTheme
 import io.github.dfortto.abdict.ui.tts.AndroidTtsManager
@@ -39,6 +42,15 @@ class MainActivity : ComponentActivity() {
     // Inicializado sob demanda (lazy) somente quando o usuário toca no ícone de pronúncia.
     private var ttsManager: AndroidTtsManager? = null
 
+    // Recurso isolado por flavor (stub no-op no flavor `play`, completo no flavor `github`).
+    private val copyAutoLookupFeature: CopyAutoLookupFeature = CopyAutoLookupFeatureProvider.get()
+    private var isCopyAutoLookupEnabled by mutableStateOf(false)
+    private var hasCopyAutoLookupOverlayPermission by mutableStateOf(false)
+    private var hasCopyAutoLookupAccessibilityPermission by mutableStateOf(false)
+    private var showCopyAutoLookupPermissionDialog by mutableStateOf(false)
+    private var pendingEnableCopyAutoLookup: Boolean = false
+    private var pendingClipboardAutoLookup: Boolean = false
+
     // Estado reativo que identifica Samsung DeX (Novo/Clássico) ou janelas freeform/multi-janela.
     private var isDesktopOrFreeform by mutableStateOf(false)
 
@@ -51,6 +63,7 @@ class MainActivity : ComponentActivity() {
 
         isDesktopOrFreeform = detectDesktopOrFreeformMode(this)
         isEmbeddedInCallerTask = !isTaskRoot
+        refreshCopyAutoLookupState()
         configureFullscreenOverlayWindow()
         // O fundo do card é sempre 100% opaco e o escurecimento translúcido é desenhado pelo Compose.
         viewModel.onWindowBlurSupportChanged(false)
@@ -74,6 +87,7 @@ class MainActivity : ComponentActivity() {
             val cardOpacity by viewModel.cardOpacity.collectAsStateWithLifecycle()
             val isWindowBlurSupported by viewModel.isWindowBlurSupported.collectAsStateWithLifecycle()
             val collapseSearchBarToken by viewModel.collapseSearchBarToken.collectAsStateWithLifecycle()
+            val expandSearchBarToken by viewModel.expandSearchBarToken.collectAsStateWithLifecycle()
             val importStatus by viewModel.importStatus.collectAsStateWithLifecycle()
             val catalogState by viewModel.catalogState.collectAsStateWithLifecycle()
             val shouldShowOnboarding by viewModel.shouldShowOnboarding.collectAsStateWithLifecycle()
@@ -120,6 +134,7 @@ class MainActivity : ComponentActivity() {
                         isDesktopOrFreeform = isDesktopOrFreeform,
                         isEmbeddedInCallerTask = isEmbeddedInCallerTask,
                         collapseSearchBarToken = collapseSearchBarToken,
+                        expandSearchBarToken = expandSearchBarToken,
                         importStatus = importStatus,
                         catalogState = catalogState,
                         onSelectSection = viewModel::onSelectSection,
@@ -151,9 +166,45 @@ class MainActivity : ComponentActivity() {
                         onCopyEntry = ::copyEntryToClipboard,
                         onPronounceEntry = ::pronounceWord,
                         onReplaceSelectedText = ::replaceCallingTextAndFinish,
+                        isCopyAutoLookupSupported = copyAutoLookupFeature.isSupported,
+                        isCopyAutoLookupEnabled = isCopyAutoLookupEnabled,
+                        onToggleCopyAutoLookup = ::handleToggleCopyAutoLookup,
                         onDismiss = ::finishWithoutTransition
                     )
+
+                    if (copyAutoLookupFeature.isSupported && showCopyAutoLookupPermissionDialog) {
+                        CopyAutoLookupPermissionDialog(
+                            hasOverlayPermission = hasCopyAutoLookupOverlayPermission,
+                            hasAccessibilityPermission = hasCopyAutoLookupAccessibilityPermission,
+                            onOpenOverlaySettings = {
+                                copyAutoLookupFeature.openOverlayPermissionSettings(this@MainActivity)
+                            },
+                            onOpenAccessibilitySettings = {
+                                copyAutoLookupFeature.openAccessibilityPermissionSettings(this@MainActivity)
+                            },
+                            onDismiss = {
+                                showCopyAutoLookupPermissionDialog = false
+                                pendingEnableCopyAutoLookup = false
+                                refreshCopyAutoLookupState()
+                            }
+                        )
+                    }
                 }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshCopyAutoLookupState()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && pendingClipboardAutoLookup && copyAutoLookupFeature.isSupported) {
+            pendingClipboardAutoLookup = false
+            window.decorView.post {
+                performPendingClipboardLookup()
             }
         }
     }
@@ -211,6 +262,36 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun processIncomingIntent(incomingIntent: Intent?) {
+        val adjustMask = window.attributes.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST
+
+        if (copyAutoLookupFeature.isSupported &&
+            incomingIntent?.getBooleanExtra(CopyAutoLookupFeature.EXTRA_AUTO_LOOKUP_CLIPBOARD, false) == true
+        ) {
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or adjustMask)
+            viewModel.prepareForAutoLookup()
+            pendingClipboardAutoLookup = true
+            if (hasWindowFocus()) {
+                pendingClipboardAutoLookup = false
+                window.decorView.post {
+                    performPendingClipboardLookup()
+                }
+            }
+            return
+        }
+
+        if (incomingIntent?.action == Intent.ACTION_SEND) {
+            val rawSharedText = SharedTextExtractor.extractRawSharedText(incomingIntent, this)
+            val cleanedSharedText = SharedTextExtractor.sanitizeSharedText(rawSharedText)
+            val softInputState = if (cleanedSharedText != null) {
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+            } else {
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED
+            }
+            window.setSoftInputMode(softInputState or adjustMask)
+            viewModel.handleSharedTextIntent(cleanedSharedText)
+            return
+        }
+
         val isProcessTextIntent = incomingIntent?.action == Intent.ACTION_PROCESS_TEXT
         val processText = incomingIntent
             ?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)
@@ -225,7 +306,6 @@ class MainActivity : ComponentActivity() {
         }
 
         // Mantém o teclado sempre oculto na abertura do pop-up; ele só sobe quando o usuário toca na lupa (🔍).
-        val adjustMask = window.attributes.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or adjustMask)
 
         if (isProcessTextIntent || processText != null) {
@@ -243,6 +323,77 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun refreshCopyAutoLookupState() {
+        if (!copyAutoLookupFeature.isSupported) {
+            isCopyAutoLookupEnabled = false
+            hasCopyAutoLookupOverlayPermission = false
+            hasCopyAutoLookupAccessibilityPermission = false
+            showCopyAutoLookupPermissionDialog = false
+            pendingEnableCopyAutoLookup = false
+            return
+        }
+
+        val overlayGranted = copyAutoLookupFeature.hasOverlayPermission(this)
+        val accessibilityGranted = copyAutoLookupFeature.hasAccessibilityPermission(this)
+        hasCopyAutoLookupOverlayPermission = overlayGranted
+        hasCopyAutoLookupAccessibilityPermission = accessibilityGranted
+
+        val allGranted = overlayGranted && accessibilityGranted
+        if (pendingEnableCopyAutoLookup && allGranted) {
+            copyAutoLookupFeature.setEnabled(this, true)
+            pendingEnableCopyAutoLookup = false
+            showCopyAutoLookupPermissionDialog = false
+        }
+
+        isCopyAutoLookupEnabled = copyAutoLookupFeature.isEnabled(this) && allGranted
+    }
+
+    private fun handleToggleCopyAutoLookup(desiredEnabled: Boolean) {
+        if (!copyAutoLookupFeature.isSupported) return
+
+        if (!desiredEnabled) {
+            pendingEnableCopyAutoLookup = false
+            showCopyAutoLookupPermissionDialog = false
+            copyAutoLookupFeature.setEnabled(this, false)
+            isCopyAutoLookupEnabled = false
+            return
+        }
+
+        refreshCopyAutoLookupState()
+        if (copyAutoLookupFeature.hasRequiredPermissions(this)) {
+            copyAutoLookupFeature.setEnabled(this, true)
+            isCopyAutoLookupEnabled = true
+        } else {
+            pendingEnableCopyAutoLookup = true
+            showCopyAutoLookupPermissionDialog = true
+        }
+    }
+
+    private fun performPendingClipboardLookup() {
+        if (!copyAutoLookupFeature.isSupported || isFinishing || isDestroyed) return
+
+        val rawClipboardText = runCatching {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            val clip = clipboard?.primaryClip
+            if (clip != null && clip.itemCount > 0) {
+                clip.getItemAt(0)?.coerceToText(this)?.toString()
+            } else {
+                null
+            }
+        }.getOrNull()
+
+        val validTerm = copyAutoLookupFeature.validateCopiedLookupText(rawClipboardText)
+        if (validTerm != null) {
+            viewModel.handleLaunchIntent(
+                selectedProcessText = validTerm,
+                isReadOnly = true,
+                isProcessTextIntent = true
+            )
+        } else {
+            finishWithoutTransition()
+        }
+    }
+
     private fun copyEntryToClipboard(entry: DictionarySearchResult) {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val formatted = buildString {
@@ -251,6 +402,7 @@ class MainActivity : ComponentActivity() {
             append(": ")
             append(entry.definition)
         }
+        copyAutoLookupFeature.markInternalCopy(formatted)
         clipboard.setPrimaryClip(ClipData.newPlainText(entry.headword, formatted))
     }
 
