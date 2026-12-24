@@ -4,7 +4,13 @@
   <h1>ABdict</h1>
 
   <p>
-    <strong>An instant, lightweight, ad-free, and open-source Material You Expressive offline-first pop-up dictionary for Android.</strong>
+    <strong>A fast, ad-free, open-source offline pop-up dictionary for Android.</strong>
+  </p>
+
+  <p>
+    <a href="https://github.com/DFortto/ABdict/releases/latest">
+      <img src="https://img.shields.io/badge/Download_APK-Latest_Release-2EA44F?style=for-the-badge&logo=android&logoColor=white" alt="Download APK — Latest Release" />
+    </a>
   </p>
 
   <p>
@@ -12,32 +18,45 @@
     <img src="https://img.shields.io/badge/Android-API%2026%2B-3DDC84?logo=android&logoColor=white" alt="Android API 26+" />
     <img src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.2" />
     <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose Material 3" />
-    <img src="https://img.shields.io/badge/Version-1.0.8-orange" alt="Version 1.0.8" />
+    <a href="https://github.com/DFortto/ABdict/releases/latest"><img src="https://img.shields.io/badge/Version-1.0.8-orange" alt="Version 1.0.8" /></a>
   </p>
 </div>
 
 ---
 
-## Overview
+## Download
 
-**ABdict** turns dictionary lookups on Android into a frictionless, zero-distraction experience. Instead of switching apps, waiting for heavy screens to load, or dealing with ads and trackers, ABdict opens directly as a **compact floating Material You Expressive card**—whether launched from your home screen or invoked straight from Android's universal text-selection menu (`ACTION_PROCESS_TEXT`) over any browser, e-reader, PDF viewer, or messaging app.
+Get the signed Android APKs from the **[Latest Release](https://github.com/DFortto/ABdict/releases/latest)** page (two editions built from the same source code):
 
-Out of the box, ABdict ships with the complete open-source **Open English WordNet 2025** (~135,909 English entries with IPA pronunciations, definitions, usage examples, and synonyms, indexed asynchronously on first launch via WorkManager), includes a built-in **on-demand Open Dictionary Catalog** (**Wiktionary**, **reader.dict**, and **FreeDict**) for downloading bilingual and monolingual offline dictionaries, and lets you import your own offline dictionaries in **Babylon (`.bgl`)**, **Lingoes (`.ld2`)**, **StarDict (`.tar.zst` / `.tar.xz` / `.tar.bz2` / `.tar.gz` / `.zip` / `.ifo` / `.dict.dz`)**, and **TSV (`.tsv` / `.tab` / `.tsv.gz`)** formats—all searched 100% locally via **SQLite FTS5**.
+- **Standard Edition** — [`ABdict-v1.0.8-standard.apk`](https://github.com/DFortto/ABdict/releases/latest/download/ABdict-v1.0.8-standard.apk)  
+  Recommended for most users (identical to the Google Play release). Uses Android's text selection menu (`ACTION_PROCESS_TEXT`) and Share menu (**Share → ABdict**). No extra permissions required.
+- **Direct Edition** — [`ABdict-v1.0.8-direct-copy-lookup.apk`](https://github.com/DFortto/ABdict/releases/latest/download/ABdict-v1.0.8-direct-copy-lookup.apk)  
+  Includes everything in Standard + **Auto-lookup on copy** (automatically opens the pop-up when you copy a word in any app). Uses a separate package ID (`io.github.dfortto.abdict.direct`) so it can be installed alongside the Standard / Google Play version without conflicts.
+
+| Edition | Package ID | Lookup Triggers | Extra Permissions |
+| :--- | :--- | :--- | :--- |
+| **Standard** (`play`) | `io.github.dfortto.abdict` | Text selection menu (`ACTION_PROCESS_TEXT`) & **Share → ABdict** | None |
+| **Direct** (`github`) | `io.github.dfortto.abdict.direct` | Everything in Standard + **Auto-lookup on copy** (`⋮` menu) | Accessibility & Display over other apps (100% offline) |
 
 ---
 
-## Download / Editions
+## How to Install
 
-Prebuilt signed APKs are published on **[GitHub Releases](https://github.com/DFortto/ABdict/releases)** in two editions compiled from the same codebase via Gradle product flavors:
+1. **Download the APK:** Open the [Latest Release](https://github.com/DFortto/ABdict/releases/latest) page, expand **Assets** if collapsed, and tap either `ABdict-v1.0.8-standard.apk` or `ABdict-v1.0.8-direct-copy-lookup.apk`.
+2. **Allow APK installation (first time only):** Tap the downloaded file in your browser or file manager. If Android asks, tap **Settings** and enable **Allow from this source** (*Install unknown apps*) for your browser or file manager.
+3. **Install & open ABdict:** Tap **Install** and open the app.
+4. **Download your dictionaries:** Go to the **Dictionaries** tab → **Open Dictionaries Catalog** to download free offline dictionaries (**Wiktionary**, **reader.dict**, **FreeDict**), or import your own StarDict / BGL / LD2 / TSV files.
+5. **Optional — Enable Auto-lookup on copy (Direct Edition only):** Tap the `⋮` menu in the top-right corner, turn on **Auto-lookup on copy**, and grant the **Accessibility** and **Display over other apps** permissions when prompted (100% offline — no data leaves your device).
 
-| Edition | Flavor / Application ID | Lookup Triggers | Extra Permissions | Distribution |
-| :--- | :--- | :--- | :--- | :--- |
-| **Standard Edition** | `play` (`io.github.dfortto.abdict`) | Text selection menu (`ACTION_PROCESS_TEXT`) & Share menu (**Share → ABdict**) | None (no Accessibility or Overlay permissions) | Google Play & [GitHub Releases](https://github.com/DFortto/ABdict/releases) |
-| **Direct Edition** | `github` (`io.github.dfortto.abdict.direct`) | Everything in Standard + optional **Auto-lookup on copy** switch in the `⋮` menu | Accessibility Service & Display over other apps (100% offline, zero data sent) | [GitHub Releases](https://github.com/DFortto/ABdict/releases) only |
+> **Optional integrity check:** You can verify either APK against the [`SHA256SUMS.txt`](https://github.com/DFortto/ABdict/releases/latest/download/SHA256SUMS.txt) file included in the release **Assets**.
 
-- **Standard Edition (`ABdict-v*-standard.apk`)**: Recommended for most users and identical to the Google Play release. Triggers pop-up definitions via Android's text selection menu (`ACTION_PROCESS_TEXT`) or **Share → ABdict** (`ACTION_SEND`), without requesting Accessibility or Overlay permissions.
-- **Direct Edition (`ABdict-v*-direct-copy-lookup.apk`)**: Includes everything in Standard plus an optional **Auto-lookup on copy** toggle in the 3-dot (`⋮`) menu that automatically opens the ABdict pop-up whenever you copy a word or short phrase in any app (runs 100% offline on device; requires enabling Android Accessibility and Display over other apps).
-- **Side-by-Side Installation**: Because the Direct Edition uses a separate application ID (`.direct`), it can be installed alongside the Google Play version without signature or update conflicts.
+---
+
+## Overview
+
+**ABdict** opens directly as a **compact floating Material You card** over any browser, e-reader, PDF viewer, or messaging app—whether launched from your home screen, Android's text-selection menu (`ACTION_PROCESS_TEXT`), or **Share → ABdict** (`ACTION_SEND`).
+
+Out of the box, ABdict ships with **Open English WordNet 2025** (~135,909 English entries with IPA pronunciations, definitions, usage examples, and synonyms, indexed asynchronously on first launch via WorkManager), includes a built-in **on-demand Open Dictionary Catalog** (**Wiktionary**, **reader.dict**, and **FreeDict**) for downloading bilingual and monolingual offline dictionaries, and lets you import your own offline dictionaries in **Babylon (`.bgl`)**, **Lingoes (`.ld2`)**, **StarDict (`.tar.zst` / `.tar.xz` / `.tar.bz2` / `.tar.gz` / `.zip` / `.ifo` / `.dict.dz`)**, and **TSV (`.tsv` / `.tab` / `.tsv.gz`)** formats—all searched 100% locally via **SQLite FTS5**.
 
 ---
 
