@@ -154,20 +154,6 @@
     <string name="catalog_size_mb_format">%1$s MB</string>
     <string name="catalog_entry_count_only_format">%1$,d λήμματα</string>
 
-    <!-- Auto-lookup on copy (GitHub flavor) -->
-    <string name="menu_auto_lookup_on_copy">Αυτόματη αναζήτηση κατά την αντιγραφή</string>
-    <string name="copy_auto_lookup_dialog_title">Αυτόματη αναζήτηση κατά την αντιγραφή</string>
-    <string name="copy_auto_lookup_dialog_message" formatted="false">100% εκτός σύνδεσης: Το ABdict ανιχνεύει μόνο ενέργειες αντιγραφής για να ανοίγει αυτόματα το αναδυόμενο παράθυρο για σύντομες λέξεις ή φράσεις. Ενεργοποιήστε τις δύο άδειες Android παρακάτω:</string>
-    <string name="copy_auto_lookup_perm_overlay_title">Εμφάνιση πάνω από άλλες εφαρμογές</string>
-    <string name="copy_auto_lookup_perm_accessibility_title">Υπηρεσία προσβασιμότητας</string>
-    <string name="copy_auto_lookup_perm_granted">Ενεργοποιημένο</string>
-    <string name="copy_auto_lookup_perm_missing">Απαιτείται</string>
-    <string name="copy_auto_lookup_open_overlay_settings">Ρυθμίσεις επικάλυψης</string>
-    <string name="copy_auto_lookup_open_accessibility_settings">Ρυθμίσεις προσβασιμότητας</string>
-    <string name="copy_auto_lookup_dialog_done">Τέλος</string>
-    <string name="copy_auto_lookup_service_label">ABdict Αυτόματη αναζήτηση</string>
-    <string name="copy_auto_lookup_service_description" formatted="false">100% εκτός σύνδεσης. Ανιχνεύει πότε αντιγράφετε μια λέξη σε άλλη εφαρμογή και ανοίγει αυτόματα το αναδυόμενο λεξικό ABdict.</string>
-
     <!-- Per-dictionary TTS Pronunciation Voices -->
     <string name="menu_pronunciation_voices">Φωνές προφοράς</string>
     <string name="tts_voices_dialog_title">Φωνές προφοράς</string>

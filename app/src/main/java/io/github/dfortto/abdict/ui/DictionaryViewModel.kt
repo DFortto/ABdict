@@ -458,14 +458,6 @@ class DictionaryViewModel(
         }
     }
 
-    fun prepareForAutoLookup() {
-        _activeSection.value = PopupSection.SEARCH
-        _shouldShowOnboarding.value = false
-        _isReadOnlySelection.value = true
-        _expandSearchBarToken.value = 0L
-        _collapseSearchBarToken.value += 1L
-    }
-
     fun completeOnboarding() {
         _hasCompletedOnboarding.value = true
         _shouldShowOnboarding.value = false

@@ -26,29 +26,21 @@
 
 ## Download
 
-Get the signed Android APKs from the **[Latest Release](https://github.com/DFortto/ABdict/releases/latest)** page (two editions built from the same source code):
+Download the official signed Android APK from the **[Latest Release](https://github.com/DFortto/ABdict/releases/latest)** page:
 
-- **Standard Edition** — [`ABdict-v1.0.8-standard.apk`](https://github.com/DFortto/ABdict/releases/latest/download/ABdict-v1.0.8-standard.apk)  
-  Recommended for most users (identical to the Google Play release). Uses Android's text selection menu (`ACTION_PROCESS_TEXT`) and Share menu (**Share → ABdict**). No extra permissions required.
-- **Direct Edition** — [`ABdict-v1.0.8-direct-copy-lookup.apk`](https://github.com/DFortto/ABdict/releases/latest/download/ABdict-v1.0.8-direct-copy-lookup.apk)  
-  Includes everything in Standard + **Auto-lookup on copy** (automatically opens the pop-up when you copy a word in any app). Uses a separate package ID (`io.github.dfortto.abdict.direct`) so it can be installed alongside the Standard / Google Play version without conflicts.
-
-| Edition | Package ID | Lookup Triggers | Extra Permissions |
-| :--- | :--- | :--- | :--- |
-| **Standard** (`play`) | `io.github.dfortto.abdict` | Text selection menu (`ACTION_PROCESS_TEXT`) & **Share → ABdict** | None |
-| **Direct** (`github`) | `io.github.dfortto.abdict.direct` | Everything in Standard + **Auto-lookup on copy** (`⋮` menu) | Accessibility & Display over other apps (100% offline) |
+- **[`ABdict-v1.0.8.apk`](https://github.com/DFortto/ABdict/releases/latest/download/ABdict-v1.0.8.apk)** (`io.github.dfortto.abdict`)  
+  Works via Android's text selection menu (**Define in ABdict** / `ACTION_PROCESS_TEXT`) and the Share menu (**Share → ABdict** / `ACTION_SEND`), with no invasive permissions (no Accessibility, Overlay, or Storage permissions).
 
 ---
 
 ## How to Install
 
-1. **Download the APK:** Open the [Latest Release](https://github.com/DFortto/ABdict/releases/latest) page, expand **Assets** if collapsed, and tap either `ABdict-v1.0.8-standard.apk` or `ABdict-v1.0.8-direct-copy-lookup.apk`.
+1. **Download the APK:** Open the [Latest Release](https://github.com/DFortto/ABdict/releases/latest) page, expand **Assets** if collapsed, and tap `ABdict-v1.0.8.apk`.
 2. **Allow APK installation (first time only):** Tap the downloaded file in your browser or file manager. If Android asks, tap **Settings** and enable **Allow from this source** (*Install unknown apps*) for your browser or file manager.
 3. **Install & open ABdict:** Tap **Install** and open the app.
 4. **Download your dictionaries:** Go to the **Dictionaries** tab → **Open Dictionaries Catalog** to download free offline dictionaries (**Wiktionary**, **reader.dict**, **FreeDict**), or import your own StarDict / BGL / LD2 / TSV files.
-5. **Optional — Enable Auto-lookup on copy (Direct Edition only):** Tap the `⋮` menu in the top-right corner, turn on **Auto-lookup on copy**, and grant the **Accessibility** and **Display over other apps** permissions when prompted (100% offline — no data leaves your device).
 
-> **Optional integrity check:** You can verify either APK against the [`SHA256SUMS.txt`](https://github.com/DFortto/ABdict/releases/latest/download/SHA256SUMS.txt) file included in the release **Assets**.
+> **Optional integrity check:** You can verify the APK against the [`SHA256SUMS.txt`](https://github.com/DFortto/ABdict/releases/latest/download/SHA256SUMS.txt) file included in the release **Assets**.
 
 ---
 
@@ -72,8 +64,8 @@ Out of the box, ABdict ships with **Open English WordNet 2025** (~135,909 Englis
 - **Custom Dictionary Priority & Individual Enable/Disable Toggles**
   - Reorder installed dictionaries via native drag-and-drop (`DragHandle` with haptic feedback) in the **Dictionaries** tab—definitions and filter chips immediately follow your custom priority order.
   - Temporarily disable or re-enable any dictionary with a compact Material 3 `Switch` without deleting it.
-- **Native Offline Audio Pronunciation (Android TTS)**
-  - Pronounce any looked-up word with a single tap on the compact speaker button (`🔊`) right next to Copy and Favorites, powered by lazily initialized Android `TextToSpeech` that respects your configured Android TTS voice and regional accent (e.g., `en-GB`) while switching cleanly for other dictionary languages.
+- **Native Offline Audio Pronunciation (Android TTS) & Per-Dictionary Voices**
+  - Pronounce any looked-up word with a single tap on the compact speaker button (`🔊`) right next to Copy and Favorites. Respects your configured Android TTS voice and regional accent (e.g., `en-GB`), and lets you bind a specific installed device voice to each dictionary from the `⋮` menu (**Pronunciation voices**) with inline audio preview (`🔊`) and `Offline` / `Online` labels.
 - **Universal Android Text Selection (`ACTION_PROCESS_TEXT`) & Share (`ACTION_SEND`)**
   - Select any word or short phrase in any Android app and tap **"Define in ABdict"** from the floating context menu (with instant in-place replacement in editable fields), or tap **Share → ABdict** from any app, browser, or e-reader.
 - **Saved Words with Highlighter Colors & 2-Column CSV Export**
@@ -120,14 +112,13 @@ app/src/main/java/io/github/dfortto/abdict/
 │   ├── repository/   # Streaming 1,000-entry transactional importer & FTS5 lookup repository
 │   └── worker/       # WorkManager CoroutineWorker for background dictionary indexing
 ├── domain/parser/    # DictionaryParser interface, models & unified DictionaryParserRegistry
-├── feature/copy/     # Flavor-isolated copy auto-lookup contract & validator (no-op in play, active in github)
 ├── security/         # AppIntegrityChecker (install-source & optional SHA-256 signature check)
 └── ui/
     ├── components/   # ABdictLogoIcon (Canvas), BabylonHtmlRenderer (bword://), FTS highlighter
     ├── onboarding/   # First-launch Material 3 onboarding with open dictionary catalog picker
-    ├── popup/        # Unified PopupTranslateOverlay, SavedWords, Dictionaries, Feedback & About
+    ├── popup/        # Unified PopupTranslateOverlay, SavedWords, Dictionaries, TtsVoices, Feedback & About
     ├── theme/        # Material You Dynamic Color & Expressive typography/shapes
-    └── tts/          # Native Android TextToSpeech manager with user-voice-preserving resolution
+    └── tts/          # Native Android TextToSpeech manager & per-dictionary voice selector
 ```
 
 ---
@@ -143,24 +134,23 @@ app/src/main/java/io/github/dfortto/abdict/
 ```bash
 git clone https://github.com/DFortto/ABdict.git
 cd ABdict
-./gradlew assemblePlayRelease assembleGithubRelease
+./gradlew assembleRelease
 ```
 
-The generated release APKs will be located at:
+The generated release APK will be located at:
 ```text
-app/build/outputs/apk/play/release/app-play-release.apk
-app/build/outputs/apk/github/release/app-github-release.apk
+app/build/outputs/apk/release/app-release.apk
 ```
 
-For debug builds:
+For a debug build:
 ```bash
-./gradlew assemblePlayDebug assembleGithubDebug
+./gradlew assembleDebug
 ```
 
 ### Run JVM Unit Tests
 
 ```bash
-./gradlew testPlayDebugUnitTest testGithubDebugUnitTest
+./gradlew testDebugUnitTest
 ```
 
 ---

@@ -156,20 +156,6 @@
     <string name="catalog_size_mb_format">%1$s MB</string>
     <string name="catalog_entry_count_only_format">%1$,d entries</string>
 
-    <!-- Auto-lookup on copy (GitHub flavor) -->
-    <string name="menu_auto_lookup_on_copy">Auto-lookup on copy</string>
-    <string name="copy_auto_lookup_dialog_title">Auto-lookup on copy</string>
-    <string name="copy_auto_lookup_dialog_message" formatted="false">100% offline: ABdict only detects copy actions to open the pop-up automatically for short words or phrases. Enable the two Android permissions below:</string>
-    <string name="copy_auto_lookup_perm_overlay_title">Display over other apps</string>
-    <string name="copy_auto_lookup_perm_accessibility_title">Accessibility service</string>
-    <string name="copy_auto_lookup_perm_granted">Enabled</string>
-    <string name="copy_auto_lookup_perm_missing">Required</string>
-    <string name="copy_auto_lookup_open_overlay_settings">Overlay settings</string>
-    <string name="copy_auto_lookup_open_accessibility_settings">Accessibility settings</string>
-    <string name="copy_auto_lookup_dialog_done">Done</string>
-    <string name="copy_auto_lookup_service_label">ABdict Auto-lookup on copy</string>
-    <string name="copy_auto_lookup_service_description" formatted="false">100% offline. Detects when you copy a word in another app and automatically opens the ABdict pop-up dictionary.</string>
-
     <!-- Per-dictionary TTS Pronunciation Voices -->
     <string name="menu_pronunciation_voices">Pronunciation voices</string>
     <string name="tts_voices_dialog_title">Pronunciation voices</string>

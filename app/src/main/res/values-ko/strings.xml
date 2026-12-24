@@ -154,20 +154,6 @@
     <string name="catalog_size_mb_format">%1$s MB</string>
     <string name="catalog_entry_count_only_format">%1$,d개 항목</string>
 
-    <!-- Auto-lookup on copy (GitHub flavor) -->
-    <string name="menu_auto_lookup_on_copy">복사 시 자동 검색</string>
-    <string name="copy_auto_lookup_dialog_title">복사 시 자동 검색</string>
-    <string name="copy_auto_lookup_dialog_message" formatted="false">100% 오프라인: ABdict는 짧은 단어나 구문의 복사 동작만 감지하여 팝업을 자동으로 엽니다. 아래 두 가지 Android 권한을 활성화하세요:</string>
-    <string name="copy_auto_lookup_perm_overlay_title">다른 앱 위에 표시</string>
-    <string name="copy_auto_lookup_perm_accessibility_title">접근성 서비스</string>
-    <string name="copy_auto_lookup_perm_granted">사용 중</string>
-    <string name="copy_auto_lookup_perm_missing">필수</string>
-    <string name="copy_auto_lookup_open_overlay_settings">오버레이 설정</string>
-    <string name="copy_auto_lookup_open_accessibility_settings">접근성 설정</string>
-    <string name="copy_auto_lookup_dialog_done">완료</string>
-    <string name="copy_auto_lookup_service_label">ABdict 복사 시 자동 검색</string>
-    <string name="copy_auto_lookup_service_description" formatted="false">100% 오프라인. 다른 앱에서 단어를 복사하면 ABdict 팝업 사전을 자동으로 엽니다.</string>
-
     <!-- Per-dictionary TTS Pronunciation Voices -->
     <string name="menu_pronunciation_voices">발음 음성</string>
     <string name="tts_voices_dialog_title">발음 음성</string>

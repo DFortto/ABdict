@@ -78,7 +78,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -233,9 +232,6 @@ fun PopupTranslateOverlay(
     onPronounceEntry: (word: String, languageHint: String?, dictionaryId: Long?) -> Unit = { _, _, _ -> },
     onReplaceSelectedText: (String) -> Unit,
     onOpenPronunciationVoices: () -> Unit = {},
-    isCopyAutoLookupSupported: Boolean = false,
-    isCopyAutoLookupEnabled: Boolean = false,
-    onToggleCopyAutoLookup: (Boolean) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -372,9 +368,6 @@ fun PopupTranslateOverlay(
                 dynamicColorEnabled = dynamicColorEnabled,
                 cardOpacity = cardOpacity,
                 isWindowBlurSupported = isWindowBlurSupported,
-                isCopyAutoLookupSupported = isCopyAutoLookupSupported,
-                isCopyAutoLookupEnabled = isCopyAutoLookupEnabled,
-                onToggleCopyAutoLookup = onToggleCopyAutoLookup,
                 onOpenSavedWords = {
                     isSearchBarVisible = false
                     keyboardController?.hide()
@@ -790,9 +783,6 @@ private fun PopupTopBar(
     dynamicColorEnabled: Boolean,
     cardOpacity: Float,
     isWindowBlurSupported: Boolean,
-    isCopyAutoLookupSupported: Boolean,
-    isCopyAutoLookupEnabled: Boolean,
-    onToggleCopyAutoLookup: (Boolean) -> Unit,
     onOpenSavedWords: () -> Unit,
     onOpenDictionaries: () -> Unit,
     onToggleDynamicColor: () -> Unit,
@@ -915,36 +905,6 @@ private fun PopupTopBar(
                             onToggleDynamicColor()
                         }
                     )
-
-                    if (isCopyAutoLookupSupported) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_auto_lookup_on_copy)) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.ContentCopy,
-                                    contentDescription = null,
-                                    tint = if (isCopyAutoLookupEnabled) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
-                            },
-                            trailingIcon = {
-                                Switch(
-                                    checked = isCopyAutoLookupEnabled,
-                                    onCheckedChange = { checked ->
-                                        menuExpanded = false
-                                        onToggleCopyAutoLookup(checked)
-                                    }
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onToggleCopyAutoLookup(!isCopyAutoLookupEnabled)
-                            }
-                        )
-                    }
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 

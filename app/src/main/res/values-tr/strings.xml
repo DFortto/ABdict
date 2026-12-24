@@ -154,20 +154,6 @@
     <string name="catalog_size_mb_format">%1$s MB</string>
     <string name="catalog_entry_count_only_format">%1$,d madde</string>
 
-    <!-- Auto-lookup on copy (GitHub flavor) -->
-    <string name="menu_auto_lookup_on_copy">Kopyalayınca otomatik ara</string>
-    <string name="copy_auto_lookup_dialog_title">Kopyalayınca otomatik ara</string>
-    <string name="copy_auto_lookup_dialog_message" formatted="false">100% çevrimdışı: ABdict, kısa kelimeler veya ifadeler için açılır pencereyi otomatik açmak amacıyla yalnızca kopyalama eylemlerini algılar. Aşağıdaki iki Android iznini etkinleştirin:</string>
-    <string name="copy_auto_lookup_perm_overlay_title">Diğer uygulamaların üzerinde göster</string>
-    <string name="copy_auto_lookup_perm_accessibility_title">Erişilebilirlik hizmeti</string>
-    <string name="copy_auto_lookup_perm_granted">Etkin</string>
-    <string name="copy_auto_lookup_perm_missing">Gerekli</string>
-    <string name="copy_auto_lookup_open_overlay_settings">Üstte gösterme ayarları</string>
-    <string name="copy_auto_lookup_open_accessibility_settings">Erişilebilirlik ayarları</string>
-    <string name="copy_auto_lookup_dialog_done">Bitti</string>
-    <string name="copy_auto_lookup_service_label">ABdict Kopyalayınca Otomatik Ara</string>
-    <string name="copy_auto_lookup_service_description" formatted="false">100% çevrimdışı. Başka bir uygulamada kelime kopyaladığınızda ABdict açılır sözlüğünü otomatik olarak açar.</string>
-
     <!-- Per-dictionary TTS Pronunciation Voices -->
     <string name="menu_pronunciation_voices">Telaffuz sesleri</string>
     <string name="tts_voices_dialog_title">Telaffuz sesleri</string>

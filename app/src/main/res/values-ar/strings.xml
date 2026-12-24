@@ -154,20 +154,6 @@
     <string name="catalog_size_mb_format">%1$s MB</string>
     <string name="catalog_entry_count_only_format">%1$,d مدخل</string>
 
-    <!-- Auto-lookup on copy (GitHub flavor) -->
-    <string name="menu_auto_lookup_on_copy">البحث التلقائي عند النسخ</string>
-    <string name="copy_auto_lookup_dialog_title">البحث التلقائي عند النسخ</string>
-    <string name="copy_auto_lookup_dialog_message" formatted="false">يعمل 100% دون إنترنت: يكتشف ABdict عمليات النسخ فقط لفتح النافذة المنبثقة تلقائيًا للكلمات أو العبارات القصيرة. فعّل إذني Android أدناه:</string>
-    <string name="copy_auto_lookup_perm_overlay_title">العرض فوق التطبيقات الأخرى</string>
-    <string name="copy_auto_lookup_perm_accessibility_title">خدمة إمكانية الوصول</string>
-    <string name="copy_auto_lookup_perm_granted">مفعّل</string>
-    <string name="copy_auto_lookup_perm_missing">مطلوب</string>
-    <string name="copy_auto_lookup_open_overlay_settings">إعدادات التراكب</string>
-    <string name="copy_auto_lookup_open_accessibility_settings">إعدادات إمكانية الوصول</string>
-    <string name="copy_auto_lookup_dialog_done">تم</string>
-    <string name="copy_auto_lookup_service_label">ABdict — البحث عند النسخ</string>
-    <string name="copy_auto_lookup_service_description" formatted="false">يعمل 100% دون إنترنت. يكتشف نسخ كلمة في تطبيق آخر ويفتح قاموس ABdict المنبثق تلقائيًا.</string>
-
     <!-- Per-dictionary TTS Pronunciation Voices -->
     <string name="menu_pronunciation_voices">أصوات النطق</string>
     <string name="tts_voices_dialog_title">أصوات النطق</string>

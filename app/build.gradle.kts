@@ -50,20 +50,6 @@ android {
         }
     }
 
-    flavorDimensions += "distribution"
-    productFlavors {
-        create("play") {
-            dimension = "distribution"
-            buildConfigField("boolean", "HAS_COPY_AUTO_LOOKUP", "false")
-        }
-        create("github") {
-            dimension = "distribution"
-            applicationIdSuffix = ".direct"
-            versionNameSuffix = "-github"
-            buildConfigField("boolean", "HAS_COPY_AUTO_LOOKUP", "true")
-        }
-    }
-
     buildTypes {
         release {
             isMinifyEnabled = true

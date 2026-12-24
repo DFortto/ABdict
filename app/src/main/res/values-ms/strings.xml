@@ -154,20 +154,6 @@
     <string name="catalog_size_mb_format">%1$s MB</string>
     <string name="catalog_entry_count_only_format">%1$,d entri</string>
 
-    <!-- Auto-lookup on copy (GitHub flavor) -->
-    <string name="menu_auto_lookup_on_copy">Cari automatik semasa salin</string>
-    <string name="copy_auto_lookup_dialog_title">Cari automatik semasa salin</string>
-    <string name="copy_auto_lookup_dialog_message" formatted="false">100% luar talian: ABdict hanya mengesan tindakan salin untuk membuka pop timbul secara automatik bagi perkataan atau frasa ringkas. Dayakan dua kebenaran Android di bawah:</string>
-    <string name="copy_auto_lookup_perm_overlay_title">Papar di atas apl lain</string>
-    <string name="copy_auto_lookup_perm_accessibility_title">Perkhidmatan kebolehaksesan</string>
-    <string name="copy_auto_lookup_perm_granted">Didayakan</string>
-    <string name="copy_auto_lookup_perm_missing">Diperlukan</string>
-    <string name="copy_auto_lookup_open_overlay_settings">Tetapan tindanan</string>
-    <string name="copy_auto_lookup_open_accessibility_settings">Tetapan kebolehaksesan</string>
-    <string name="copy_auto_lookup_dialog_done">Selesai</string>
-    <string name="copy_auto_lookup_service_label">ABdict Cari Automatik Semasa Salin</string>
-    <string name="copy_auto_lookup_service_description" formatted="false">100% luar talian. Mengesan apabila anda menyalin perkataan dalam apl lain dan membuka kamus pop timbul ABdict secara automatik.</string>
-
     <!-- Per-dictionary TTS Pronunciation Voices -->
     <string name="menu_pronunciation_voices">Suara sebutan</string>
     <string name="tts_voices_dialog_title">Suara sebutan</string>
