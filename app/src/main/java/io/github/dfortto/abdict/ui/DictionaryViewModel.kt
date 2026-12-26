@@ -123,6 +123,10 @@ class DictionaryViewModel(
     private val _selectedDictionaryId = MutableStateFlow<Long?>(null)
     val selectedDictionaryId: StateFlow<Long?> = _selectedDictionaryId.asStateFlow()
 
+    // Quando o usuário toca em um item na aba Saved Words..., fixa estritamente aquele registro
+    // salvo (palavra + definição + dicionário de origem) sem misturar outros dicionários ativos.
+    private val _pinnedSavedWord = MutableStateFlow<SavedWordEntity?>(null)
+
     private val _dynamicColorEnabled = MutableStateFlow(
         uiPrefs?.getBoolean(PREF_DYNAMIC_COLOR, true) ?: true
     )
@@ -192,12 +196,12 @@ class DictionaryViewModel(
         )
 
     /**
-     * Conjunto reativo de chaves `word_lower|dictionaryTitle` para verificar instantaneamente
-     * em qualquer card ou item de lista se uma palavra já está favoritada.
+     * Conjunto reativo de chaves `word_lower|dictionaryId` para verificar instantaneamente
+     * em cada card se a palavra está favoritada naquele dicionário específico.
      */
     val savedWordKeys: StateFlow<Set<String>> = allSavedWords
         .map { list ->
-            list.mapTo(hashSetOf()) { savedKey(it.word, it.dictionaryTitle) }
+            list.mapTo(hashSetOf()) { savedKey(it.word, it.dictionaryId) }
         }
         .stateIn(
             scope = viewModelScope,
@@ -251,8 +255,16 @@ class DictionaryViewModel(
         _searchRequest,
         _selectedDictionaryId,
         resolvedSearchSnapshot,
-        dictionaries
-    ) { req, dictId, snapshot, currentDictionaries ->
+        dictionaries,
+        _pinnedSavedWord
+    ) { req, dictId, snapshot, currentDictionaries, pinnedSaved ->
+        if (pinnedSaved != null) {
+            return@combine PopupSearchUiState(
+                query = pinnedSaved.word,
+                results = listOf(pinnedSaved.toSearchResult()),
+                isSearching = false
+            )
+        }
         val isPending = !snapshot.hasResolved ||
             req.query != snapshot.query ||
             dictId != snapshot.dictionaryId
@@ -419,6 +431,7 @@ class DictionaryViewModel(
         isReadOnly: Boolean,
         isProcessTextIntent: Boolean = selectedProcessText != null
     ) {
+        _pinnedSavedWord.value = null
         _activeSection.value = PopupSection.SEARCH
         _expandSearchBarToken.value = 0L
         _collapseSearchBarToken.value += 1L
@@ -442,6 +455,7 @@ class DictionaryViewModel(
      * - Sem termo válido (vazio ou somente URL): abre a barra de pesquisa pronta para digitação.
      */
     fun handleSharedTextIntent(sanitizedSharedText: String?) {
+        _pinnedSavedWord.value = null
         _activeSection.value = PopupSection.SEARCH
         // Nunca bloqueia Compartilhar -> ABdict com o onboarding inicial.
         _shouldShowOnboarding.value = false
@@ -471,10 +485,12 @@ class DictionaryViewModel(
     }
 
     fun onQueryChange(newQuery: String, immediate: Boolean = false) {
+        _pinnedSavedWord.value = null
         _searchRequest.value = SearchRequest(query = newQuery, immediate = immediate)
     }
 
     fun onSelectSynonymOrSuggestion(term: String) {
+        _pinnedSavedWord.value = null
         _activeSection.value = PopupSection.SEARCH
         _searchRequest.value = SearchRequest(query = term, immediate = true)
     }
@@ -543,11 +559,19 @@ class DictionaryViewModel(
     }
 
     fun onReopenSavedWord(savedWord: SavedWordEntity) {
+        val matchingActiveDictId = savedWord.dictionaryId.takeIf { id ->
+            id > 0L && dictionaries.value.any { it.id == id && it.isEnabled }
+        }
+        _selectedDictionaryId.value = matchingActiveDictId
+        _pinnedSavedWord.value = savedWord
         _activeSection.value = PopupSection.SEARCH
+        _expandSearchBarToken.value = 0L
+        _collapseSearchBarToken.value += 1L
         _searchRequest.value = SearchRequest(query = savedWord.word, immediate = true)
     }
 
     fun onSelectDictionary(dictionaryId: Long?) {
+        _pinnedSavedWord.value = null
         _selectedDictionaryId.value = dictionaryId
     }
 
@@ -938,8 +962,25 @@ class DictionaryViewModel(
                 .apply()
         }
 
-        fun savedKey(word: String, dictionaryTitle: String): String =
-            "${word.trim().lowercase()}|${dictionaryTitle.trim().lowercase()}"
+        fun savedKey(word: String, dictionaryId: Long): String =
+            "${word.trim().lowercase(Locale.ROOT)}|$dictionaryId"
+
+        private fun SavedWordEntity.toSearchResult(): DictionarySearchResult =
+            DictionarySearchResult(
+                id = -id.coerceAtLeast(1L),
+                dictionaryId = dictionaryId,
+                dictionaryTitle = dictionaryTitle,
+                headword = word,
+                phonetic = phonetic,
+                partOfSpeech = partOfSpeech,
+                definition = definitionSummary,
+                definitionHtml = null,
+                examples = null,
+                synonyms = null,
+                etymology = null,
+                matchedSnippet = null,
+                relevanceScore = 0.0
+            )
 
         internal fun sortSearchResultsByDictionaryPriority(
             results: List<DictionarySearchResult>,

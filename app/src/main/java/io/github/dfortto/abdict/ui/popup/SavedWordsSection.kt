@@ -495,6 +495,23 @@ private fun SavedWordItemCard(
                     }
                 }
 
+                if (savedWord.dictionaryTitle.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ) {
+                        Text(
+                            text = savedWord.dictionaryTitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
@@ -508,7 +525,7 @@ private fun SavedWordItemCard(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "${savedWord.dictionaryTitle} • ${stringResource(R.string.saved_word_date_label, formattedDate)}",
+                    text = stringResource(R.string.saved_word_date_label, formattedDate),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline,
                     maxLines = 1,

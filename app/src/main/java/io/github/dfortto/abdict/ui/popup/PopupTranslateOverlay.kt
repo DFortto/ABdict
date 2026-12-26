@@ -1080,7 +1080,7 @@ private fun QuickSuggestionsSection(
             suggestions.take(8).forEach { entry ->
                 val isSaved = DictionaryViewModel.savedKey(
                     entry.headword,
-                    entry.dictionaryTitle
+                    entry.dictionaryId
                 ) in savedWordKeys
 
                 AssistChip(
@@ -1260,7 +1260,7 @@ private fun PopupEntryDetailsList(
                 }
                 val isSaved = DictionaryViewModel.savedKey(
                     entry.headword,
-                    entry.dictionaryTitle
+                    entry.dictionaryId
                 ) in savedWordKeys
                 val entryDictionary = dictionaries
                     .firstOrNull { it.id == entry.dictionaryId }
@@ -1606,7 +1606,7 @@ private fun PopupBabylonHtmlPreview() {
             ),
             savedWords = emptyList(),
             totalSavedCount = 1,
-            savedWordKeys = setOf("casa|babylon pt-en"),
+            savedWordKeys = setOf("casa|1"),
             isSearching = false,
             isReadOnlySelection = true,
             dynamicColorEnabled = true,

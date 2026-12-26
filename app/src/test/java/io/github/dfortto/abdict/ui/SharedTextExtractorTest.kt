@@ -2,7 +2,9 @@
 package io.github.dfortto.abdict.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SharedTextExtractorTest {
@@ -57,5 +59,57 @@ class SharedTextExtractorTest {
         assertNull(SharedTextExtractor.sanitizeSharedText("www.example.com/artigo"))
         assertNull(SharedTextExtractor.sanitizeSharedText("[https://example.com/artigo](https://example.com/artigo)"))
         assertNull(SharedTextExtractor.sanitizeSharedText("“...”"))
+    }
+
+    @Test
+    fun recognizesStandardEbookDictionaryIntentActions() {
+        assertTrue(SharedTextExtractor.isExternalDictionaryIntent("colordict.intent.action.SEARCH"))
+        assertTrue(SharedTextExtractor.isExternalDictionaryIntent("android.intent.action.DEFINE"))
+        assertFalse(SharedTextExtractor.isExternalDictionaryIntent("android.intent.action.SEND"))
+        assertFalse(SharedTextExtractor.isExternalDictionaryIntent("android.intent.action.MAIN"))
+        assertFalse(SharedTextExtractor.isExternalDictionaryIntent(null))
+    }
+
+    @Test
+    fun extractsAndSanitizesColorDictExtraQueryWithFallbacks() {
+        // Prioridade 1: EXTRA_QUERY (padrão ColorDict / GoldenDict)
+        assertEquals(
+            "arrangement",
+            SharedTextExtractor.extractSanitizedDictionaryQuery(
+                extraQuery = "“arrangement”,",
+                extraText = "fallbackText",
+                searchManagerQuery = "fallbackSearch"
+            )
+        )
+
+        // Fallback 2: Intent.EXTRA_TEXT (ex.: android.intent.action.DEFINE)
+        assertEquals(
+            "resilience",
+            SharedTextExtractor.extractSanitizedDictionaryQuery(
+                extraQuery = null,
+                extraText = "“resilience”\nhttps://example.com/book",
+                searchManagerQuery = "fallbackSearch"
+            )
+        )
+
+        // Fallback 3: SearchManager.QUERY
+        assertEquals(
+            "in spite of",
+            SharedTextExtractor.extractSanitizedDictionaryQuery(
+                extraQuery = "   ",
+                extraText = "https://example.com",
+                searchManagerQuery = "in spite of"
+            )
+        )
+
+        // Todos inválidos ou vazios -> null (abre busca manual)
+        assertNull(
+            SharedTextExtractor.extractSanitizedDictionaryQuery(
+                extraQuery = "",
+                extraText = "https://example.com",
+                searchManagerQuery = null,
+                clipText = "   "
+            )
+        )
     }
 }

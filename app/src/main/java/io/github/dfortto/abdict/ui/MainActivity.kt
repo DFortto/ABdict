@@ -238,6 +238,18 @@ class MainActivity : ComponentActivity() {
     private fun processIncomingIntent(incomingIntent: Intent?) {
         val adjustMask = window.attributes.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST
 
+        if (SharedTextExtractor.isExternalDictionaryIntent(incomingIntent?.action)) {
+            val cleanedQuery = SharedTextExtractor.extractDictionaryIntentQuery(incomingIntent, this)
+            val softInputState = if (cleanedQuery != null) {
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+            } else {
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED
+            }
+            window.setSoftInputMode(softInputState or adjustMask)
+            viewModel.handleSharedTextIntent(cleanedQuery)
+            return
+        }
+
         if (incomingIntent?.action == Intent.ACTION_SEND) {
             val rawSharedText = SharedTextExtractor.extractRawSharedText(incomingIntent, this)
             val cleanedSharedText = SharedTextExtractor.sanitizeSharedText(rawSharedText)

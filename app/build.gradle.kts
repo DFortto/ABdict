@@ -26,8 +26,8 @@ android {
         applicationId = "io.github.dfortto.abdict"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.0.8"
+        versionCode = 10
+        versionName = "1.0.9"
 
         val supportEmail = keystoreProperties.getProperty("supportEmail", "")
             .trim()
@@ -83,6 +83,13 @@ android {
     // O dicionário integrado já é GZIP: evita recompressão inútil no APK/AAB.
     androidResources {
         noCompress += "tsvgz"
+    }
+
+    // Garante empacotamento moderno (sem compressão dos .so) para alinhamento de páginas de 16 KB.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
     }
 
     // Conformidade F-Droid: remove o bloco proprietário DependencyInfoBlock do Google Play no APK/AAB.

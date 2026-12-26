@@ -105,9 +105,9 @@ class DictionaryOrderingTest {
         override suspend fun deleteById(id: Long) = Unit
         override suspend fun updateHighlightColor(id: Long, highlightColor: String) = Unit
         override suspend fun getMostRecentHighlightColor(): String? = null
-        override suspend fun deleteByWordAndDictionary(word: String, dictionaryTitle: String) = Unit
-        override fun observeIsWordSaved(word: String, dictionaryTitle: String): Flow<Boolean> = flowOf(false)
-        override suspend fun isWordSavedOnce(word: String, dictionaryTitle: String): Boolean = false
+        override suspend fun deleteByWordAndDictionary(word: String, dictionaryId: Long) = Unit
+        override fun observeIsWordSaved(word: String, dictionaryId: Long): Flow<Boolean> = flowOf(false)
+        override suspend fun isWordSavedOnce(word: String, dictionaryId: Long): Boolean = false
         override fun observeAllSavedWords(): Flow<List<SavedWordEntity>> = flowOf(emptyList())
         override fun observeFilteredSavedWords(query: String): Flow<List<SavedWordEntity>> = flowOf(emptyList())
     }

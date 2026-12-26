@@ -18,7 +18,7 @@
     <img src="https://img.shields.io/badge/Android-API%2026%2B-3DDC84?logo=android&logoColor=white" alt="Android API 26+" />
     <img src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.2" />
     <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose Material 3" />
-    <a href="https://github.com/DFortto/ABdict/releases/latest"><img src="https://img.shields.io/badge/Version-1.0.8-orange" alt="Version 1.0.8" /></a>
+    <a href="https://github.com/DFortto/ABdict/releases/latest"><img src="https://img.shields.io/badge/Version-1.0.9-orange" alt="Version 1.0.9" /></a>
   </p>
 </div>
 
@@ -28,14 +28,14 @@
 
 Download the official signed Android APK from the **[Latest Release](https://github.com/DFortto/ABdict/releases/latest)** page:
 
-- **[`ABdict-v1.0.8.apk`](https://github.com/DFortto/ABdict/releases/latest/download/ABdict-v1.0.8.apk)** (`io.github.dfortto.abdict`)  
-  Works via Android's text selection menu (**Define in ABdict** / `ACTION_PROCESS_TEXT`) and the Share menu (**Share → ABdict** / `ACTION_SEND`), with no invasive permissions (no Accessibility, Overlay, or Storage permissions).
+- **[`ABdict-v1.0.9.apk`](https://github.com/DFortto/ABdict/releases/latest/download/ABdict-v1.0.9.apk)** (`io.github.dfortto.abdict`)  
+  Works via Android's text selection menu (**Define in ABdict** / `ACTION_PROCESS_TEXT`), the Share menu (**Share → ABdict** / `ACTION_SEND`), and standard e-book reader dictionary intents (`colordict.intent.action.SEARCH` / `ACTION_DEFINE`), with no invasive permissions (no Accessibility, Overlay, or Storage permissions).
 
 ---
 
 ## How to Install
 
-1. **Download the APK:** Open the [Latest Release](https://github.com/DFortto/ABdict/releases/latest) page, expand **Assets** if collapsed, and tap `ABdict-v1.0.8.apk`.
+1. **Download the APK:** Open the [Latest Release](https://github.com/DFortto/ABdict/releases/latest) page, expand **Assets** if collapsed, and tap `ABdict-v1.0.9.apk`.
 2. **Allow APK installation (first time only):** Tap the downloaded file in your browser or file manager. If Android asks, tap **Settings** and enable **Allow from this source** (*Install unknown apps*) for your browser or file manager.
 3. **Install & open ABdict:** Tap **Install** and open the app.
 4. **Download your dictionaries:** Go to the **Dictionaries** tab → **Open Dictionaries Catalog** to download free offline dictionaries (**Wiktionary**, **reader.dict**, **FreeDict**), or import your own StarDict / BGL / LD2 / TSV files.
@@ -94,7 +94,7 @@ Out of the box, ABdict ships with **Open English WordNet 2025** (~135,909 Englis
 | **UI & Design** | Jetpack Compose (`BOM 2026.06.00`), Material 3 (Dynamic Color & Expressive Motion) |
 | **Database & Search** | AndroidX Room `3.0.3` (`@Fts5`, safe incremental schema migrations) + `androidx.sqlite:sqlite-bundled` (`2.7.0`) |
 | **Background Work** | AndroidX WorkManager (`work-runtime-ktx 2.10.1`) |
-| **Archive Streaming** | Java `GZIPInputStream` / `ZipInputStream`, Apache Commons Compress (`1.27.1`), `org.tukaani:xz` (`1.10`), `com.github.luben:zstd-jni` (`1.5.5-11`) |
+| **Archive Streaming** | Java `GZIPInputStream` / `ZipInputStream`, Apache Commons Compress (`1.27.1`), `org.tukaani:xz` (`1.10`), `com.github.luben:zstd-jni` (`1.5.7-12`) |
 | **Build & Shrinker** | Android Gradle Plugin `8.13.0`, KSP, R8 Hardening (`compileSdk 36`, `minSdk 26`, F-Droid clean `dependenciesInfo`) |
 | **Testing** | JUnit 4 + Kotlinx Coroutines Test |
 
@@ -107,7 +107,7 @@ app/src/main/java/io/github/dfortto/abdict/
 ├── data/
 │   ├── catalog/      # Multi-source Open Dictionary Catalog (Wiktionary, reader.dict, FreeDict)
 │   ├── export/       # Pure-Kotlin RFC 4180 UTF-8 BOM 2-column CSV exporter for Saved Words
-│   ├── local/        # Room 3 AppDatabase (v6 migrations), DAOs, Entities, HighlightColor & @Fts5
+│   ├── local/        # Room 3 AppDatabase (v7 migrations), DAOs, Entities, HighlightColor & @Fts5
 │   ├── parser/       # BglParser, Ld2Parser, StarDictParser, multi-archive extractor & TsvParser
 │   ├── repository/   # Streaming 1,000-entry transactional importer & FTS5 lookup repository
 │   └── worker/       # WorkManager CoroutineWorker for background dictionary indexing

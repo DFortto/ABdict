@@ -27,32 +27,32 @@ interface SavedWordDao {
         """
         DELETE FROM saved_words
         WHERE word = :word COLLATE NOCASE
-          AND dictionary_title = :dictionaryTitle
+          AND dictionary_id = :dictionaryId
         """
     )
-    suspend fun deleteByWordAndDictionary(word: String, dictionaryTitle: String)
+    suspend fun deleteByWordAndDictionary(word: String, dictionaryId: Long)
 
     @Query(
         """
         SELECT EXISTS(
             SELECT 1 FROM saved_words
             WHERE word = :word COLLATE NOCASE
-              AND dictionary_title = :dictionaryTitle
+              AND dictionary_id = :dictionaryId
         )
         """
     )
-    fun observeIsWordSaved(word: String, dictionaryTitle: String): Flow<Boolean>
+    fun observeIsWordSaved(word: String, dictionaryId: Long): Flow<Boolean>
 
     @Query(
         """
         SELECT EXISTS(
             SELECT 1 FROM saved_words
             WHERE word = :word COLLATE NOCASE
-              AND dictionary_title = :dictionaryTitle
+              AND dictionary_id = :dictionaryId
         )
         """
     )
-    suspend fun isWordSavedOnce(word: String, dictionaryTitle: String): Boolean
+    suspend fun isWordSavedOnce(word: String, dictionaryId: Long): Boolean
 
     @Query("SELECT * FROM saved_words ORDER BY saved_at DESC")
     fun observeAllSavedWords(): Flow<List<SavedWordEntity>>

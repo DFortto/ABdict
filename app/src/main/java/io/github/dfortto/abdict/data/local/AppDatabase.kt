@@ -25,7 +25,7 @@ import kotlinx.coroutines.Dispatchers
         DictionaryEntryFtsEntity::class,
         SavedWordEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -88,6 +88,63 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Migração segura da versão 6 para 7: vincula estritamente cada favorito em `saved_words`
+         * ao `dictionary_id` com índice único composto `(word, dictionary_id)`, resolvendo o
+         * `dictionary_id` real a partir de `dictionaries` e preservando todos os registros legados
+         * (usando `-id` quando o dicionário de origem já foi removido, evitando perda de dados).
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `saved_words_new` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `word` TEXT NOT NULL,
+                        `dictionary_id` INTEGER NOT NULL DEFAULT 0,
+                        `dictionary_title` TEXT NOT NULL,
+                        `phonetic` TEXT,
+                        `part_of_speech` TEXT,
+                        `definition_summary` TEXT NOT NULL,
+                        `saved_at` INTEGER NOT NULL,
+                        `highlight_color` TEXT NOT NULL DEFAULT 'NONE'
+                    )
+                    """.trimIndent()
+                )
+                connection.execSQL(
+                    """
+                    INSERT OR REPLACE INTO `saved_words_new` (
+                        `id`, `word`, `dictionary_id`, `dictionary_title`,
+                        `phonetic`, `part_of_speech`, `definition_summary`,
+                        `saved_at`, `highlight_color`
+                    )
+                    SELECT
+                        sw.`id`,
+                        sw.`word`,
+                        COALESCE(
+                            (SELECT d.`id` FROM `dictionaries` AS d WHERE d.`title` = sw.`dictionary_title` ORDER BY d.`id` ASC LIMIT 1),
+                            -sw.`id`
+                        ),
+                        sw.`dictionary_title`,
+                        sw.`phonetic`,
+                        sw.`part_of_speech`,
+                        sw.`definition_summary`,
+                        sw.`saved_at`,
+                        sw.`highlight_color`
+                    FROM `saved_words` AS sw
+                    """.trimIndent()
+                )
+                connection.execSQL("DROP TABLE `saved_words`")
+                connection.execSQL("ALTER TABLE `saved_words_new` RENAME TO `saved_words`")
+                connection.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_saved_words_word_dictionary_id` ON `saved_words` (`word`, `dictionary_id`)"
+                )
+                connection.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_saved_words_saved_at` ON `saved_words` (`saved_at`)"
+                )
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
@@ -104,7 +161,7 @@ abstract class AppDatabase : RoomDatabase() {
                 name = dbFile.absolutePath
             )
                 .setDriver(BundledSQLiteDriver())
-                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .setQueryCoroutineContext(Dispatchers.IO)
                 .build()
         }

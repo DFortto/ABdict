@@ -179,18 +179,18 @@ class DictionaryRepository(
         }
     }
 
-    fun observeIsWordSaved(word: String, dictionaryTitle: String): Flow<Boolean> =
-        savedWordDao.observeIsWordSaved(word = word, dictionaryTitle = dictionaryTitle)
+    fun observeIsWordSaved(word: String, dictionaryId: Long): Flow<Boolean> =
+        savedWordDao.observeIsWordSaved(word = word, dictionaryId = dictionaryId)
 
     suspend fun toggleSavedWord(entry: DictionarySearchResult) = withContext(Dispatchers.IO) {
         val alreadySaved = savedWordDao.isWordSavedOnce(
             word = entry.headword,
-            dictionaryTitle = entry.dictionaryTitle
+            dictionaryId = entry.dictionaryId
         )
         if (alreadySaved) {
             savedWordDao.deleteByWordAndDictionary(
                 word = entry.headword,
-                dictionaryTitle = entry.dictionaryTitle
+                dictionaryId = entry.dictionaryId
             )
         } else {
             val lastUsedColor = savedWordDao.getMostRecentHighlightColor()
@@ -199,6 +199,7 @@ class DictionaryRepository(
             savedWordDao.insertSavedWord(
                 SavedWordEntity(
                     word = entry.headword,
+                    dictionaryId = entry.dictionaryId,
                     dictionaryTitle = entry.dictionaryTitle,
                     phonetic = entry.phonetic,
                     partOfSpeech = entry.partOfSpeech,

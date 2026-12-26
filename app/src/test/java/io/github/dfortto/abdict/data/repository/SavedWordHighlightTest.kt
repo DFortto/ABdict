@@ -218,19 +218,19 @@ class SavedWordHighlightTest {
         override suspend fun getMostRecentHighlightColor(): String? =
             items.value.maxWithOrNull(compareBy<SavedWordEntity>({ it.savedAtEpochMillis }, { it.id }))?.highlightColor
 
-        override suspend fun deleteByWordAndDictionary(word: String, dictionaryTitle: String) {
+        override suspend fun deleteByWordAndDictionary(word: String, dictionaryId: Long) {
             items.value = items.value.filterNot {
-                it.word.equals(word, ignoreCase = true) && it.dictionaryTitle == dictionaryTitle
+                it.word.equals(word, ignoreCase = true) && it.dictionaryId == dictionaryId
             }
         }
 
-        override fun observeIsWordSaved(word: String, dictionaryTitle: String): Flow<Boolean> =
+        override fun observeIsWordSaved(word: String, dictionaryId: Long): Flow<Boolean> =
             items.map { list ->
-                list.any { it.word.equals(word, ignoreCase = true) && it.dictionaryTitle == dictionaryTitle }
+                list.any { it.word.equals(word, ignoreCase = true) && it.dictionaryId == dictionaryId }
             }
 
-        override suspend fun isWordSavedOnce(word: String, dictionaryTitle: String): Boolean =
-            items.value.any { it.word.equals(word, ignoreCase = true) && it.dictionaryTitle == dictionaryTitle }
+        override suspend fun isWordSavedOnce(word: String, dictionaryId: Long): Boolean =
+            items.value.any { it.word.equals(word, ignoreCase = true) && it.dictionaryId == dictionaryId }
 
         override fun observeAllSavedWords(): Flow<List<SavedWordEntity>> = items
 

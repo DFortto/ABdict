@@ -13,7 +13,7 @@ import androidx.room3.PrimaryKey
 @Entity(
     tableName = "saved_words",
     indices = [
-        Index(value = ["word", "dictionary_title"], unique = true),
+        Index(value = ["word", "dictionary_id"], unique = true),
         Index(value = ["saved_at"])
     ]
 )
@@ -21,6 +21,8 @@ data class SavedWordEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0L,
     val word: String,
+    @ColumnInfo(name = "dictionary_id", defaultValue = "0")
+    val dictionaryId: Long = 0L,
     @ColumnInfo(name = "dictionary_title")
     val dictionaryTitle: String,
     val phonetic: String? = null,
