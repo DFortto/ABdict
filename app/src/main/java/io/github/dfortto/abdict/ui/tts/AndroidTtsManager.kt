@@ -372,14 +372,19 @@ class AndroidTtsManager(context: Context) {
         private val LANGUAGE_NAME_ALIASES: Map<String, String> = mapOf(
             "afrikaans" to "af",
             "arabic" to "ar",
+            "bambara" to "bm",
+            "bangla" to "bn",
+            "bengali" to "bn",
             "bulgarian" to "bg",
             "catalan" to "ca",
             "chinese" to "zh",
             "croatian" to "hr",
             "czech" to "cs",
             "danish" to "da",
+            "dari" to "fa",
             "dutch" to "nl",
             "english" to "en",
+            "farsi" to "fa",
             "finnish" to "fi",
             "french" to "fr",
             "german" to "de",
@@ -394,18 +399,22 @@ class AndroidTtsManager(context: Context) {
             "latin" to "la",
             "mandarin" to "zh",
             "norwegian" to "no",
+            "persian" to "fa",
             "polish" to "pl",
             "portuguese" to "pt",
+            "prs" to "fa",
             "romanian" to "ro",
             "russian" to "ru",
             "serbian" to "sr",
             "slovak" to "sk",
+            "somali" to "so",
             "spanish" to "es",
             "swedish" to "sv",
             "thai" to "th",
             "turkish" to "tr",
             "ukrainian" to "uk",
-            "vietnamese" to "vi"
+            "vietnamese" to "vi",
+            "wolof" to "wo"
         )
 
         /**
@@ -449,6 +458,7 @@ class AndroidTtsManager(context: Context) {
             "iw" -> "he"
             "in" -> "id"
             "ji" -> "yi"
+            "prs" -> "fa"
             else -> code
         }
 

@@ -13,6 +13,7 @@ commonsCompress = "1.27.1"
 tukaaniXz = "1.10"
 zstdJni = "1.5.7-12"
 coroutines = "1.10.2"
+leakcanary = "2.14"
 junit = "4.13.2"
 androidxJunit = "1.2.1"
 espressoCore = "3.6.1"
@@ -44,6 +45,8 @@ tukaani-xz = { group = "org.tukaani", name = "xz", version.ref = "tukaaniXz" }
 
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+
+leakcanary-android = { group = "com.squareup.leakcanary", name = "leakcanary-android", version.ref = "leakcanary" }
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxJunit" }

@@ -7,6 +7,7 @@ import java.util.Locale
 enum class CatalogSource(val displayName: String) {
     WIKTIONARY("Wiktionary"),
     READER_DICT("reader.dict"),
+    OPEN_STARDICT("Open StarDict"),
     FREEDICT("FreeDict")
 }
 
@@ -147,12 +148,14 @@ fun sortAndFilterCatalog(
     fun sourceQualityRank(source: CatalogSource): Int = when (source) {
         CatalogSource.WIKTIONARY -> 0
         CatalogSource.READER_DICT -> 1
+        CatalogSource.OPEN_STARDICT -> 1
         CatalogSource.FREEDICT -> 2
     }
 
     fun priorityTier(entry: CatalogDictionary): Int {
         val isCompleteSource = entry.source == CatalogSource.WIKTIONARY ||
-            entry.source == CatalogSource.READER_DICT
+            entry.source == CatalogSource.READER_DICT ||
+            entry.source == CatalogSource.OPEN_STARDICT
         val matchesSystem = shouldBoostSystemLanguage &&
             (entry.normalizedSourceIso1 == systemIso1 || entry.normalizedTargetIso1 == systemIso1)
         val isEnToSystem = shouldBoostSystemLanguage &&

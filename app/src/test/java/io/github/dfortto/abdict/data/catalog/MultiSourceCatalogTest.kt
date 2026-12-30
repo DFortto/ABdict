@@ -405,6 +405,161 @@ class MultiSourceCatalogTest {
         assertTrue(msg.contains(brokenUrl))
     }
 
+    @Test
+    fun `curated bilingual entries have unique IDs, valid HTTPS URLs, supported archive extensions, and valid ISO codes`() = runTest {
+        val curated = DictionaryCatalogRepository.buildCuratedBilingualEntries(Locale.ENGLISH)
+        assertEquals(5, curated.size)
+
+        val expectedIds = setOf(
+            "openstardict_en_bn",
+            "openstardict_en_uk",
+            "openstardict_en_fa",
+            "openstardict_wo_en",
+            "openstardict_bm_en"
+        )
+        assertEquals(expectedIds, curated.map { it.id }.toSet())
+
+        val supportedExtensions = listOf(".zip", ".tar.gz", ".tgz", ".tar.zst", ".tzst", ".tar.xz", ".tar.bz2")
+        for (entry in curated) {
+            assertTrue("Expected bilingual: ${entry.id}", entry.isBilingual)
+            assertEquals(CatalogSource.OPEN_STARDICT, entry.source)
+            assertTrue("Expected HTTPS URL for ${entry.id}", entry.downloadUrl.startsWith("https://"))
+            val parsedUrl = URL(entry.downloadUrl)
+            assertTrue("Expected non-blank host for ${entry.id}", parsedUrl.host.isNotBlank())
+            val archiveName = DictionaryCatalogRepository.archiveFileNameFor(entry)
+            assertFalse("Archive name should not contain %20: $archiveName", archiveName.contains("%20"))
+            assertTrue(
+                "Unsupported archive extension for ${entry.id}: $archiveName",
+                supportedExtensions.any { archiveName.lowercase(Locale.ROOT).endsWith(it) }
+            )
+            assertTrue("Expected positive size for ${entry.id}", (entry.sizeBytes ?: 0L) > 0L)
+            assertTrue("Expected positive entry count for ${entry.id}", (entry.entryCount ?: 0) > 0)
+            assertTrue("Invalid sourceLang for ${entry.id}", entry.sourceLang.length in 2..3)
+            assertTrue("Invalid targetLang for ${entry.id}", entry.targetLang.length in 2..3)
+            assertTrue("StarDictParser must accept $archiveName", StarDictParser().canParse(archiveName, null))
+        }
+
+        // Combinação completa (Wiktionary + Open StarDict + reader.dict + FreeDict) não deve ter IDs duplicados
+        val sampleLua = """
+            return {
+                { name = "Bengali-English", lang_in = "ben", lang_out = "eng", url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/en/bn-en.tar.zst?download=true" },
+                { name = "Turkish-English", lang_in = "tur", lang_out = "eng", url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/en/tr-en.tar.zst?download=true" },
+                { name = "Somali-English", lang_in = "som", lang_out = "eng", url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/en/so-en.tar.zst?download=true" },
+                { name = "Ukrainian-English", lang_in = "ukr", lang_out = "eng", url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/en/uk-en.tar.zst?download=true" },
+                { name = "Persian-English", lang_in = "fas", lang_out = "eng", url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/en/fa-en.tar.zst?download=true" },
+            }
+        """.trimIndent()
+        val repo = DictionaryCatalogRepository(
+            cacheRootProvider = { tempFolder.root },
+            wiktionaryFetcher = { _, locale ->
+                DictionaryCatalogRepository.parseWiktionaryLuaCatalog(sampleLua, locale)
+            },
+            freeDictFetcher = { _, _ -> emptyList() }
+        )
+        val result = repo.fetchCatalog(forceRefresh = true, displayLocale = Locale.ENGLISH)
+        val ids = result.entries.map { it.id }
+        assertEquals("Catalog must not contain duplicate IDs", ids.distinct().size, ids.size)
+        assertTrue(result.entries.any { it.id == "wiktionary_bn_en" })
+        assertTrue(result.entries.any { it.id == "openstardict_en_bn" })
+        assertTrue(result.entries.any { it.id == "wiktionary_tr_en" })
+        assertTrue(result.entries.any { it.id == "wiktionary_so_en" })
+        assertTrue(result.entries.any { it.id == "wiktionary_uk_en" })
+        assertTrue(result.entries.any { it.id == "openstardict_en_uk" })
+        assertTrue(result.entries.any { it.id == "wiktionary_fa_en" })
+        assertTrue(result.entries.any { it.id == "openstardict_en_fa" })
+        assertTrue(result.entries.any { it.id == "openstardict_wo_en" })
+        assertTrue(result.entries.any { it.id == "openstardict_bm_en" })
+    }
+
+    @Test
+    fun `curated bilingual entry is deduplicated when Wiktionary dictionaries_lua already provides the same pair`() = runTest {
+        val luaWithWolof = """
+            return {
+                {
+                    name = "Wolof-English Wiktionary",
+                    lang_in = "wol",
+                    lang_out = "eng",
+                    url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/en/wo-en.tar.zst?download=true",
+                },
+            }
+        """.trimIndent()
+        val repo = DictionaryCatalogRepository(
+            cacheRootProvider = { tempFolder.root },
+            wiktionaryFetcher = { _, locale ->
+                DictionaryCatalogRepository.parseWiktionaryLuaCatalog(luaWithWolof, locale)
+            },
+            freeDictFetcher = { _, _ -> emptyList() }
+        )
+        val result = repo.fetchCatalog(forceRefresh = true, displayLocale = Locale.ENGLISH)
+        assertTrue(result.entries.any { it.id == "wiktionary_wo_en" })
+        assertFalse(result.entries.any { it.id == "openstardict_wo_en" })
+    }
+
+    @Test
+    fun `language metadata, Persian-Dari labels, and search aliases work for all requested languages`() = runTest {
+        assertEquals("bn", FreeDictLanguageNames.normalizeToIso1("ben"))
+        assertEquals("tr", FreeDictLanguageNames.normalizeToIso1("tur"))
+        assertEquals("so", FreeDictLanguageNames.normalizeToIso1("som"))
+        assertEquals("uk", FreeDictLanguageNames.normalizeToIso1("ukr"))
+        assertEquals("prs", FreeDictLanguageNames.normalizeToIso1("prs"))
+        assertEquals("fa", FreeDictLanguageNames.normalizeToIso1("fas"))
+        assertEquals("fa", FreeDictLanguageNames.normalizeToIso1("fa-AF"))
+        assertEquals("wo", FreeDictLanguageNames.normalizeToIso1("wol"))
+        assertEquals("bm", FreeDictLanguageNames.normalizeToIso1("bam"))
+
+        assertEquals("Bengali", FreeDictLanguageNames.resolveDisplayName("ben", Locale.ENGLISH))
+        assertEquals("Turkish", FreeDictLanguageNames.resolveDisplayName("tur", Locale.ENGLISH))
+        assertEquals("Somali", FreeDictLanguageNames.resolveDisplayName("som", Locale.ENGLISH))
+        assertEquals("Ukrainian", FreeDictLanguageNames.resolveDisplayName("ukr", Locale.ENGLISH))
+        assertEquals("Dari", FreeDictLanguageNames.resolveDisplayName("prs", Locale.ENGLISH))
+        assertEquals("Dari", FreeDictLanguageNames.resolveDisplayName("fa-AF", Locale.ENGLISH))
+        assertEquals("Persian / Dari", FreeDictLanguageNames.formatCatalogLanguageLabel("fas", Locale.ENGLISH))
+        assertEquals("Wolof", FreeDictLanguageNames.resolveDisplayName("wol", Locale.ENGLISH))
+        assertEquals("Bambara", FreeDictLanguageNames.resolveDisplayName("bam", Locale.ENGLISH))
+
+        val lua = """
+            return {
+                { name = "Bengali-English", lang_in = "ben", lang_out = "eng", url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/en/bn-en.tar.zst?download=true" },
+                { name = "Somali-English", lang_in = "som", lang_out = "eng", url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/en/so-en.tar.zst?download=true" },
+                { name = "Persian-English", lang_in = "fas", lang_out = "eng", url = "https://huggingface.co/buckets/xxyzz/wiktionary_stardict/resolve/latest/en/fa-en.tar.zst?download=true" },
+            }
+        """.trimIndent()
+        val repo = DictionaryCatalogRepository(
+            cacheRootProvider = { tempFolder.root },
+            wiktionaryFetcher = { _, locale ->
+                DictionaryCatalogRepository.parseWiktionaryLuaCatalog(lua, locale)
+            },
+            freeDictFetcher = { _, _ -> emptyList() }
+        )
+        val entries = repo.fetchCatalog(forceRefresh = true, displayLocale = Locale.ENGLISH).entries
+
+        val faEn = entries.first { it.id == "wiktionary_fa_en" }
+        val enFa = entries.first { it.id == "openstardict_en_fa" }
+        assertEquals("Persian / Dari → English", faEn.title)
+        assertEquals("English → Persian / Dari", enFa.title)
+
+        val dariSearch = DictionaryCatalogUiState(entries = entries, searchQuery = "dari").filteredEntries
+        assertTrue(dariSearch.any { it.id == "wiktionary_fa_en" })
+        assertTrue(dariSearch.any { it.id == "openstardict_en_fa" })
+
+        val prsSearch = DictionaryCatalogUiState(entries = entries, searchQuery = "prs").filteredEntries
+        assertTrue(prsSearch.any { it.id == "wiktionary_fa_en" })
+        assertTrue(prsSearch.any { it.id == "openstardict_en_fa" })
+
+        val bambaraSearch = DictionaryCatalogUiState(entries = entries, searchQuery = "bambara").filteredEntries
+        assertTrue(bambaraSearch.any { it.id == "openstardict_bm_en" })
+
+        val wolofSearch = DictionaryCatalogUiState(entries = entries, searchQuery = "wolof").filteredEntries
+        assertTrue(wolofSearch.any { it.id == "openstardict_wo_en" })
+
+        val banglaSearch = DictionaryCatalogUiState(entries = entries, searchQuery = "bangla").filteredEntries
+        assertTrue(banglaSearch.any { it.id == "wiktionary_bn_en" })
+        assertTrue(banglaSearch.any { it.id == "openstardict_en_bn" })
+
+        val somaliSearch = DictionaryCatalogUiState(entries = entries, searchQuery = "somali").filteredEntries
+        assertTrue(somaliSearch.any { it.id == "wiktionary_so_en" })
+    }
+
     private class FakeHttpURLConnection(
         url: URL,
         private val statusCode: Int,

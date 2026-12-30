@@ -61,6 +61,49 @@ class AndroidTtsLocaleResolutionTest {
     }
 
     @Test
+    fun normalizesBengaliTurkishSomaliUkrainianDariPersianWolofAndBambaraForTts() {
+        assertEquals("bn", AndroidTtsManager.normalizeBaseLanguage("bn"))
+        assertEquals("bn", AndroidTtsManager.normalizeBaseLanguage("ben"))
+        assertEquals("bn", AndroidTtsManager.normalizeBaseLanguage("Bengali"))
+        assertEquals("bn", AndroidTtsManager.normalizeBaseLanguage("Bangla"))
+
+        assertEquals("tr", AndroidTtsManager.normalizeBaseLanguage("tr"))
+        assertEquals("tr", AndroidTtsManager.normalizeBaseLanguage("tur"))
+        assertEquals("tr", AndroidTtsManager.normalizeBaseLanguage("Turkish"))
+
+        assertEquals("so", AndroidTtsManager.normalizeBaseLanguage("so"))
+        assertEquals("so", AndroidTtsManager.normalizeBaseLanguage("som"))
+        assertEquals("so", AndroidTtsManager.normalizeBaseLanguage("Somali"))
+
+        assertEquals("uk", AndroidTtsManager.normalizeBaseLanguage("uk"))
+        assertEquals("uk", AndroidTtsManager.normalizeBaseLanguage("ukr"))
+        assertEquals("uk", AndroidTtsManager.normalizeBaseLanguage("Ukrainian"))
+
+        assertEquals("fa", AndroidTtsManager.normalizeBaseLanguage("prs"))
+        assertEquals("fa", AndroidTtsManager.normalizeBaseLanguage("fa-AF"))
+        assertEquals("fa", AndroidTtsManager.normalizeBaseLanguage("fas"))
+        assertEquals("fa", AndroidTtsManager.normalizeBaseLanguage("Dari"))
+        assertEquals("fa", AndroidTtsManager.normalizeBaseLanguage("Persian"))
+        assertEquals("fa", AndroidTtsManager.normalizeLocaleBaseLanguage(Locale.forLanguageTag("prs")))
+
+        assertEquals("wo", AndroidTtsManager.normalizeBaseLanguage("wo"))
+        assertEquals("wo", AndroidTtsManager.normalizeBaseLanguage("wol"))
+        assertEquals("wo", AndroidTtsManager.normalizeBaseLanguage("Wolof"))
+
+        assertEquals("bm", AndroidTtsManager.normalizeBaseLanguage("bm"))
+        assertEquals("bm", AndroidTtsManager.normalizeBaseLanguage("bam"))
+        assertEquals("bm", AndroidTtsManager.normalizeBaseLanguage("Bambara"))
+
+        assertEquals("অভিধান", TtsVoiceCatalogBuilder.samplePreviewWord(Locale.forLanguageTag("bn")))
+        assertEquals("sözlük", TtsVoiceCatalogBuilder.samplePreviewWord(Locale.forLanguageTag("tr")))
+        assertEquals("qaamuus", TtsVoiceCatalogBuilder.samplePreviewWord(Locale.forLanguageTag("so")))
+        assertEquals("словник", TtsVoiceCatalogBuilder.samplePreviewWord(Locale.forLanguageTag("uk")))
+        assertEquals("فرهنگ", TtsVoiceCatalogBuilder.samplePreviewWord(Locale.forLanguageTag("prs")))
+        assertEquals("baat", TtsVoiceCatalogBuilder.samplePreviewWord(Locale.forLanguageTag("wo")))
+        assertEquals("daɲɛgafe", TtsVoiceCatalogBuilder.samplePreviewWord(Locale.forLanguageTag("bm")))
+    }
+
+    @Test
     fun englishDictionaryWithUkDefaultVoicePreservesUkVoiceNeverUs() {
         val enGb = Locale.UK
         assertEquals(

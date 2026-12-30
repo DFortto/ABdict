@@ -26,8 +26,8 @@ android {
         applicationId = "io.github.dfortto.abdict"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.0.9"
+        versionCode = 11
+        versionName = "1.0.10"
 
         val supportEmail = keystoreProperties.getProperty("supportEmail", "")
             .trim()
@@ -138,4 +138,5 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    debugImplementation(libs.leakcanary.android)
 }

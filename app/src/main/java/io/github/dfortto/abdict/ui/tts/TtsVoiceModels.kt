@@ -68,7 +68,10 @@ object TtsVoiceCatalogBuilder {
         "ar" to "قاموس",
         "hi" to "शब्दकोश",
         "bn" to "অভিধান",
+        "bm" to "daɲɛgafe",
+        "fa" to "فرهنگ",
         "nl" to "woordenboek",
+        "so" to "qaamuus",
         "tr" to "sözlük",
         "id" to "kamus",
         "ms" to "kamus",
@@ -76,7 +79,8 @@ object TtsVoiceCatalogBuilder {
         "he" to "מילון",
         "pl" to "słownik",
         "sv" to "ordbok",
-        "uk" to "словник"
+        "uk" to "словник",
+        "wo" to "baat"
     )
 
     fun isVoiceInstalled(features: Set<String>?): Boolean {

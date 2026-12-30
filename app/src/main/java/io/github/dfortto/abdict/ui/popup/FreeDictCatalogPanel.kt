@@ -443,12 +443,14 @@ internal fun CatalogMetadataBadgesRow(
 ) {
     val sourceBg = when (entry.source) {
         CatalogSource.WIKTIONARY -> MaterialTheme.colorScheme.primaryContainer
-        CatalogSource.READER_DICT -> MaterialTheme.colorScheme.tertiaryContainer
+        CatalogSource.READER_DICT,
+        CatalogSource.OPEN_STARDICT -> MaterialTheme.colorScheme.tertiaryContainer
         CatalogSource.FREEDICT -> MaterialTheme.colorScheme.secondaryContainer
     }
     val sourceFg = when (entry.source) {
         CatalogSource.WIKTIONARY -> MaterialTheme.colorScheme.onPrimaryContainer
-        CatalogSource.READER_DICT -> MaterialTheme.colorScheme.onTertiaryContainer
+        CatalogSource.READER_DICT,
+        CatalogSource.OPEN_STARDICT -> MaterialTheme.colorScheme.onTertiaryContainer
         CatalogSource.FREEDICT -> MaterialTheme.colorScheme.onSecondaryContainer
     }
     val sizeMb = entry.formattedSizeMb()

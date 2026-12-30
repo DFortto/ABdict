@@ -120,8 +120,8 @@ object WiktionaryCatalogParser {
                 uniqueId
             }
 
-            val sourceDisplay = FreeDictLanguageNames.resolveDisplayName(entry.langIn, displayLocale)
-            val targetDisplay = FreeDictLanguageNames.resolveDisplayName(entry.langOut, displayLocale)
+            val sourceDisplay = FreeDictLanguageNames.formatCatalogLanguageLabel(entry.langIn, displayLocale)
+            val targetDisplay = FreeDictLanguageNames.formatCatalogLanguageLabel(entry.langOut, displayLocale)
             val baseTitle = if (isBilingual) {
                 "$sourceDisplay → $targetDisplay"
             } else {

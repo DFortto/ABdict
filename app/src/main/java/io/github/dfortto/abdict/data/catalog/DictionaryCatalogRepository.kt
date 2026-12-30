@@ -20,8 +20,10 @@ import java.util.Locale
  *    KOReader (mantido pelo autor do `wiktionary_stardict`, com URLs `.tar.zst` no Hugging Face),
  *    com cache em disco de 24h e reaproveitamento do último cache salvo em caso de falha de rede.
  *    Nenhuma URL fantasma é montada manualmente.
- * 2. **reader.dict** (`reader-dict.com`, `.zip`, monolíngues curados)
- * 3. **FreeDict** (`freedict.org/freedict-database.json`, `.tar.xz`, filtrado para >= 5.000 verbetes)
+ * 2. **Open StarDict** — pacotes bilíngues open-source curados e verificados (`.zip` / `.tar.gz`),
+ *    cobrindo direções indisponíveis no `dictionaries.lua` e no FreeDict.
+ * 3. **reader.dict** (`reader-dict.com`, `.zip`, monolíngues curados)
+ * 4. **FreeDict** (`freedict.org/freedict-database.json`, `.tar.xz`, filtrado para >= 5.000 verbetes)
  */
 class DictionaryCatalogRepository(
     private val cacheRootProvider: () -> File = { File(System.getProperty("java.io.tmpdir") ?: "/tmp") },
@@ -58,6 +60,7 @@ class DictionaryCatalogRepository(
         }
 
         val readerDictEntries = buildReaderDictCuratedEntries(displayLocale)
+        val curatedBilingualEntries = buildCuratedBilingualEntries(displayLocale)
         val wiktionaryResult = wiktionaryDeferred.await()
         val freeDictResult = freeDictDeferred.await()
 
@@ -78,13 +81,23 @@ class DictionaryCatalogRepository(
             entry.toCatalogDictionary()
         }
 
+        val wiktionaryBilingualPairs = wiktionaryEntries
+            .asSequence()
+            .filter { it.isBilingual }
+            .map { "${it.normalizedSourceIso1}-${it.normalizedTargetIso1}" }
+            .toHashSet()
+        val deduplicatedCuratedBilinguals = curatedBilingualEntries.filterNot { entry ->
+            "${entry.normalizedSourceIso1}-${entry.normalizedTargetIso1}" in wiktionaryBilingualPairs
+        }
+
         val combined = ArrayList<CatalogDictionary>(
-            wiktionaryEntries.size + readerDictEntries.size + freeDictEntries.size
+            wiktionaryEntries.size + deduplicatedCuratedBilinguals.size + readerDictEntries.size + freeDictEntries.size
         ).apply {
             addAll(wiktionaryEntries)
+            addAll(deduplicatedCuratedBilinguals)
             addAll(readerDictEntries)
             addAll(freeDictEntries)
-        }
+        }.distinctBy { it.id }
 
         val sorted = sortAndFilterCatalog(
             entries = combined,
@@ -133,6 +146,10 @@ class DictionaryCatalogRepository(
             "en-ja", "ja-en",
             "en-zh", "zh-en",
             "en-ar", "en-hi",
+            "en-bn", "bn-en",
+            "en-tr", "tr-en",
+            "en-uk", "uk-en",
+            "en-fa", "fa-en",
             "es-pt", "pt-es",
             "fr-pt", "pt-fr",
             "de-pt", "pt-de",
@@ -149,6 +166,75 @@ class DictionaryCatalogRepository(
          */
         val CURATED_READER_DICT_LANGS: List<String> = listOf(
             "pt", "en", "es", "fr", "de", "it", "ru", "el", "sv", "ca"
+        )
+
+        internal data class CuratedBilingualSpec(
+            val id: String,
+            val sourceLang: String,
+            val targetLang: String,
+            val entryCount: Int,
+            val sizeBytes: Long,
+            val license: String,
+            val downloadUrl: String,
+            val extraSearchTerms: String = ""
+        )
+
+        /**
+         * Pacotes StarDict bilíngues open-source verificados (HTTP 200 e estrutura `.ifo`/`.idx`/`.dict`
+         * validada) para pares de idiomas que não possuem pacote `.tar.zst` no `dictionaries.lua`
+         * do KOReader nem entrada no FreeDict.
+         */
+        internal val CURATED_BILINGUAL_SPECS: List<CuratedBilingualSpec> = listOf(
+            CuratedBilingualSpec(
+                id = "openstardict_en_bn",
+                sourceLang = "en",
+                targetLang = "bn",
+                entryCount = 93_421,
+                sizeBytes = 1_200_894L,
+                license = "MIT",
+                downloadUrl = "https://github.com/bijitchakraborty/en-bn-dictionary-koreader/releases/download/v1.0.0/En-Bn.zip",
+                extraSearchTerms = "en-bn eng-ben bengali bangla"
+            ),
+            CuratedBilingualSpec(
+                id = "openstardict_en_uk",
+                sourceLang = "en",
+                targetLang = "uk",
+                entryCount = 78_703,
+                sizeBytes = 5_750_227L,
+                license = "AGPL-3.0",
+                downloadUrl = "https://github.com/bakustarver/ukr-dictionaries-list-opensource/releases/download/en-ua_angloukrayinskii_slovnik_miballa_engukr/Stardict-en-ua_angloukrayinskii_slovnik_miballa_engukr.zip",
+                extraSearchTerms = "en-uk en-ua eng-ukr ukrainian"
+            ),
+            CuratedBilingualSpec(
+                id = "openstardict_en_fa",
+                sourceLang = "en",
+                targetLang = "fa",
+                entryCount = 145_072,
+                sizeBytes = 4_512_454L,
+                license = "MIT",
+                downloadUrl = "https://github.com/hossein1376/English-Persian-Kindle-Custom-Dictionary/raw/main/English%20Persian%20Dictionary.tar.gz",
+                extraSearchTerms = "en-fa en-prs eng-fas eng-prs fa-af dari persian farsi"
+            ),
+            CuratedBilingualSpec(
+                id = "openstardict_wo_en",
+                sourceLang = "wo",
+                targetLang = "en",
+                entryCount = 614,
+                sizeBytes = 13_869L,
+                license = "CC BY-SA 3.0",
+                downloadUrl = "https://raw.githubusercontent.com/Vuizur/Wiktionary-Dictionaries/master/Wolof-English%20Wiktionary%20dictionary%20stardict.tar.gz",
+                extraSearchTerms = "wo-en wol-eng wolof wiktionary"
+            ),
+            CuratedBilingualSpec(
+                id = "openstardict_bm_en",
+                sourceLang = "bm",
+                targetLang = "en",
+                entryCount = 650,
+                sizeBytes = 15_256L,
+                license = "CC BY-SA 3.0",
+                downloadUrl = "https://raw.githubusercontent.com/Vuizur/Wiktionary-Dictionaries/master/Bambara-English%20Wiktionary%20dictionary%20stardict.tar.gz",
+                extraSearchTerms = "bm-en bam-eng bambara bamanankan wiktionary"
+            )
         )
 
         @Volatile
@@ -305,11 +391,50 @@ class DictionaryCatalogRepository(
             )
         }
 
+        fun buildCuratedBilingualEntries(
+            displayLocale: Locale = Locale.ENGLISH
+        ): List<CatalogDictionary> = CURATED_BILINGUAL_SPECS.map { spec ->
+            val sourceIso1 = FreeDictLanguageNames.normalizeToIso1(spec.sourceLang)
+            val targetIso1 = FreeDictLanguageNames.normalizeToIso1(spec.targetLang)
+            val sourceDisplay = FreeDictLanguageNames.formatCatalogLanguageLabel(spec.sourceLang, displayLocale)
+            val targetDisplay = FreeDictLanguageNames.formatCatalogLanguageLabel(spec.targetLang, displayLocale)
+            val title = "$sourceDisplay → $targetDisplay"
+            val pairKey = "$sourceIso1-$targetIso1"
+            val popularRank = POPULAR_ISO1_RANK[pairKey] ?: Int.MAX_VALUE
+            val searchText = buildString {
+                append(pairKey).append(' ')
+                append(title.lowercase(Locale.ROOT)).append(' ')
+                append(FreeDictLanguageNames.buildSearchAliases(spec.sourceLang, displayLocale)).append(' ')
+                append(FreeDictLanguageNames.buildSearchAliases(spec.targetLang, displayLocale)).append(' ')
+                if (spec.extraSearchTerms.isNotBlank()) {
+                    append(spec.extraSearchTerms.lowercase(Locale.ROOT)).append(' ')
+                }
+                append("open stardict bilingual ").append(spec.license.lowercase(Locale.ROOT))
+            }
+            CatalogDictionary(
+                id = spec.id,
+                title = title,
+                sourceLang = sourceIso1,
+                targetLang = targetIso1,
+                isBilingual = true,
+                sourceName = CatalogSource.OPEN_STARDICT.displayName,
+                source = CatalogSource.OPEN_STARDICT,
+                entryCount = spec.entryCount,
+                sizeBytes = spec.sizeBytes,
+                license = spec.license,
+                downloadUrl = spec.downloadUrl,
+                version = null,
+                isPopular = popularRank != Int.MAX_VALUE,
+                popularRank = popularRank,
+                searchText = searchText
+            )
+        }
+
         fun archiveFileNameFor(entry: CatalogDictionary): String {
             val cleanPath = runCatching { URL(entry.downloadUrl).path }
                 .getOrDefault(WiktionaryCatalogParser.stripUrlQueryAndFragment(entry.downloadUrl))
                 .let { WiktionaryCatalogParser.stripUrlQueryAndFragment(it) }
-            val rawName = cleanPath.substringAfterLast('/').trim()
+            val rawName = cleanPath.substringAfterLast('/').trim().replace("%20", "_")
             val lower = rawName.lowercase(Locale.ROOT)
             return when {
                 lower.endsWith(".tar.zst") ||

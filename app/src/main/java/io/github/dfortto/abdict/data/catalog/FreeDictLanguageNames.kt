@@ -21,6 +21,7 @@ internal object FreeDictLanguageNames {
         "ara" to LanguageInfo("Arabic", "ar"),
         "ast" to LanguageInfo("Asturian"),
         "aze" to LanguageInfo("Azerbaijani", "az"),
+        "bam" to LanguageInfo("Bambara", "bm"),
         "bel" to LanguageInfo("Belarusian", "be"),
         "ben" to LanguageInfo("Bengali", "bn"),
         "bos" to LanguageInfo("Bosnian", "bs"),
@@ -88,6 +89,7 @@ internal object FreeDictLanguageNames {
         "pli" to LanguageInfo("Pali", "pi"),
         "pol" to LanguageInfo("Polish", "pl"),
         "por" to LanguageInfo("Portuguese", "pt"),
+        "prs" to LanguageInfo("Dari", "prs"),
         "ron" to LanguageInfo("Romanian", "ro"),
         "rus" to LanguageInfo("Russian", "ru"),
         "san" to LanguageInfo("Sanskrit", "sa"),
@@ -151,6 +153,17 @@ internal object FreeDictLanguageNames {
         putIfAbsent("tl", LanguageInfo("Tagalog", "tl"))
     }
 
+    private val EXTRA_SEARCH_ALIASES: Map<String, List<String>> = mapOf(
+        "bn" to listOf("ben", "bengali", "bangla", "বাংলা"),
+        "tr" to listOf("tur", "turkish", "turco", "türkçe"),
+        "so" to listOf("som", "somali", "somali", "soomaali"),
+        "uk" to listOf("ukr", "ukrainian", "ucraniano", "українська", "ua"),
+        "fa" to listOf("fas", "per", "prs", "fa-af", "persian", "persa", "farsi", "dari", "فارسی", "دری"),
+        "prs" to listOf("prs", "fa", "fa-af", "fas", "per", "dari", "persian", "persa", "farsi", "دری", "فارسی"),
+        "wo" to listOf("wol", "wolof"),
+        "bm" to listOf("bam", "bambara", "bamanankan")
+    )
+
     fun normalizeToIso1(code: String): String {
         val raw = code.trim().lowercase(Locale.ROOT).substringBefore('_').substringBefore('-')
         val normalized = when (raw) {
@@ -168,11 +181,14 @@ internal object FreeDictLanguageNames {
         displayLocale: Locale = Locale.ENGLISH
     ): String {
         val normalized = isoCode.trim().lowercase(Locale.ROOT).substringBefore('_')
-        val canonical = when (normalized) {
+        if (normalized == "fa-af") {
+            return resolveDisplayName("prs", displayLocale)
+        }
+        val canonical = when (normalized.substringBefore('-')) {
             "iw" -> "he"
             "in" -> "id"
             "ji" -> "yi"
-            else -> normalized
+            else -> normalized.substringBefore('-')
         }
         val info = ISO3_MAP[canonical] ?: ISO1_TO_INFO[canonical]
         if (info != null) {
@@ -195,19 +211,40 @@ internal object FreeDictLanguageNames {
         return canonical.uppercase(Locale.ROOT)
     }
 
+    /**
+     * Formata o rótulo de exibição do idioma no catálogo de downloads.
+     * Para Persa (`fa`/`fas`/`per`), torna explícito que o pacote cobre também Dari (`prs`/`fa-AF`).
+     */
+    fun formatCatalogLanguageLabel(
+        isoCode: String,
+        displayLocale: Locale = Locale.ENGLISH
+    ): String {
+        val display = resolveDisplayName(isoCode, displayLocale)
+        val iso1 = normalizeToIso1(isoCode)
+        if (iso1 == "fa" && !isoCode.trim().equals("fa-af", ignoreCase = true)) {
+            val dariLabel = resolveDisplayName("prs", displayLocale)
+            if (!display.contains(dariLabel, ignoreCase = true)) {
+                return "$display / $dariLabel"
+            }
+        }
+        return display
+    }
+
     fun buildSearchAliases(
         isoCode: String,
         displayLocale: Locale = Locale.getDefault()
     ): String {
         val normalized = isoCode.trim().lowercase(Locale.ROOT).substringBefore('_')
-        val canonical = when (normalized) {
+        val primary = normalized.substringBefore('-')
+        val canonical = when (primary) {
             "iw" -> "he"
             "in" -> "id"
             "ji" -> "yi"
-            else -> normalized
+            else -> primary
         }
         val info = ISO3_MAP[canonical] ?: ISO1_TO_INFO[canonical]
         val parts = LinkedHashSet<String>()
+        parts.add(normalized)
         parts.add(canonical)
         if (info != null) {
             parts.add(info.englishName.lowercase(Locale.ROOT))
@@ -217,12 +254,14 @@ internal object FreeDictLanguageNames {
                 parts.add(langLocale.getDisplayLanguage(displayLocale).lowercase(Locale.ROOT))
                 parts.add(langLocale.getDisplayLanguage(langLocale).lowercase(Locale.ROOT))
                 parts.add(langLocale.getDisplayLanguage(Locale.ENGLISH).lowercase(Locale.ROOT))
+                EXTRA_SEARCH_ALIASES[iso1]?.let { parts.addAll(it) }
             }
         } else {
             val langLocale = Locale.forLanguageTag(canonical)
             parts.add(langLocale.getDisplayLanguage(displayLocale).lowercase(Locale.ROOT))
             parts.add(langLocale.getDisplayLanguage(Locale.ENGLISH).lowercase(Locale.ROOT))
         }
+        EXTRA_SEARCH_ALIASES[canonical]?.let { parts.addAll(it) }
         return parts.filter { it.isNotBlank() }.joinToString(separator = " ")
     }
 
